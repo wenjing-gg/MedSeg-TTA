@@ -169,13 +169,13 @@ _METHOD_DATA = [
         "source_dir": "feature_level_alignment/DANN",
         "paradigm_slug": "feature_level_alignment",
         "paradigm": "Feature-level Alignment",
-        "modality": "US/CT",
+        "modality": "US/CT/MRI",
         "status": "available",
-        "summary": "Domain-adversarial source-free adaptation with bundled 2D ultrasound and 3D CT legacy entrypoints.",
+        "summary": "Domain-adversarial source-free adaptation with bundled 2D ultrasound and 3D CT legacy entrypoints plus a 3D MRI feature-replay variant.",
         "dimensions": ["two_d", "three_d"],
         "entries_by_dimension": {
             "two_d": ["tta2d.py"],
-            "three_d": ["tta3dCT.py"],
+            "three_d": ["tta3dCT.py", "tta3dMRI.py"],
         },
         "aliases": {
             "dann_2d": "two_d",
@@ -388,11 +388,12 @@ _METHOD_DATA = [
         "source_dir": "input_level_transformation/STDR",
         "paradigm_slug": "input_level_transformation",
         "paradigm": "Input-level Transformation",
-        "modality": "MRI",
+        "modality": "MRI/Fundus",
         "status": "available",
-        "summary": "Sample-selection driven 3D BRATS adaptation workflow with source-feature saving, anchor clustering, active-sample selection, and finetuning entrypoints.",
-        "dimensions": ["three_d"],
+        "summary": "2D fundus view calibration and sample-selection driven 3D BRATS adaptation workflow with source-feature saving, anchor clustering, active-sample selection, and finetuning entrypoints.",
+        "dimensions": ["two_d", "three_d"],
         "entries_by_dimension": {
+            "two_d": ["tta2d.py"],
             "three_d": [
                 "tta3d.py",
                 "save_source.py",
@@ -401,6 +402,7 @@ _METHOD_DATA = [
             ],
         },
         "aliases": {
+            "stdr_2d": "two_d",
             "stdr_3d": "three_d",
         },
     },
@@ -412,10 +414,10 @@ _METHOD_DATA = [
         "paradigm": "Input-level Transformation",
         "modality": "MRI",
         "status": "available",
-        "summary": "Reliable source approximation workflow with translation, reliability-based sample selection, and segmentation finetuning stages.",
+        "summary": "Reliable source approximation workflow with translation, reliability-based sample selection, and segmentation finetuning stages, plus a 3D BraTS diffusion variant.",
         "dimensions": ["three_d"],
         "entries_by_dimension": {
-            "three_d": ["translate.py", "select.py", "tta3d.py"],
+            "three_d": ["translate.py", "select.py", "tta3d.py", "tta3dMRI.py"],
         },
         "aliases": {
             "rsa_3d": "three_d",

@@ -25,6 +25,7 @@ runtime = [
     "SimpleITK",
     "matplotlib",
     "Pillow",
+    "scikit-learn",
     "torchsummary",
     "yacs",
 ]

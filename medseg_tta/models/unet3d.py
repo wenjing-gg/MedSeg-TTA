@@ -4,11 +4,7 @@ import torch.nn as nn
 import numpy as np
 from torch.optim import lr_scheduler
 from torch.nn import init
-import monai.losses as losses
-from torchsummary import summary
 import torch.nn.functional as F
-import loss
-import torch
 
 def count_labels(pseudo_lab):
     pseudo_lab = pseudo_lab.view(-1)
