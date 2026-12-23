@@ -27,6 +27,7 @@
       two_d: "input_level_transformation/AIF-SFDA/two_d"
     },
     STDR: {
+      two_d: "input_level_transformation/STDR/two_d",
       three_d: "input_level_transformation/STDR/three_d"
     },
     RSA: {

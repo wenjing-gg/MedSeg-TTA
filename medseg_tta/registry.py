@@ -171,7 +171,7 @@ _METHOD_DATA = [
         "paradigm": "Feature-level Alignment",
         "modality": "US/CT/MRI",
         "status": "available",
-        "summary": "Domain-adversarial source-free adaptation with bundled 2D ultrasound and 3D CT legacy entrypoints plus a 3D MRI feature-replay variant.",
+        "summary": "SF-DANN with Gaussian feature replay and mirror consistency for ultrasound, CT and MRI.",
         "dimensions": ["two_d", "three_d"],
         "entries_by_dimension": {
             "two_d": ["tta2d.py"],
@@ -390,16 +390,11 @@ _METHOD_DATA = [
         "paradigm": "Input-level Transformation",
         "modality": "MRI/Fundus",
         "status": "available",
-        "summary": "2D fundus view calibration and sample-selection driven 3D BRATS adaptation workflow with source-feature saving, anchor clustering, active-sample selection, and finetuning entrypoints.",
+        "summary": "Source anchors and near/far sample selection for frozen-model view calibration on fundus images and BraTS MRI.",
         "dimensions": ["two_d", "three_d"],
         "entries_by_dimension": {
             "two_d": ["tta2d.py"],
-            "three_d": [
-                "tta3d.py",
-                "save_source.py",
-                "cluster_anchors.py",
-                "select_active_samples.py",
-            ],
+            "three_d": ["tta3d.py"],
         },
         "aliases": {
             "stdr_2d": "two_d",
@@ -414,10 +409,10 @@ _METHOD_DATA = [
         "paradigm": "Input-level Transformation",
         "modality": "MRI",
         "status": "available",
-        "summary": "Reliable source approximation workflow with translation, reliability-based sample selection, and segmentation finetuning stages, plus a 3D BraTS diffusion variant.",
+        "summary": "3D BraTS diffusion with reliability-based translation selection and pseudo-label fine-tuning.",
         "dimensions": ["three_d"],
         "entries_by_dimension": {
-            "three_d": ["translate.py", "select.py", "tta3d.py", "tta3dMRI.py"],
+            "three_d": ["tta3dMRI.py"],
         },
         "aliases": {
             "rsa_3d": "three_d",

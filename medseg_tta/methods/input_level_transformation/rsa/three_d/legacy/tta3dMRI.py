@@ -1,15 +1,3 @@
-import sys
-from pathlib import Path
-
-if __name__ == "__main__":
-    from medseg_tta.registry import find_method
-
-    folder = Path(__file__).resolve().parent
-    wrapper = folder.parents[5] / find_method("rsa").source_dir / "three_d"
-    sys.path[:] = [
-        item for item in sys.path if Path(item).resolve() not in (folder, wrapper)
-    ]
-
 import math
 
 import numpy as np
