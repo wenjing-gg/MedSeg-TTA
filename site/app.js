@@ -19,7 +19,7 @@ const figures = [
   ["Datasets", "dataset", 2, "The seven source and target pairs, sample distributions and preprocessing steps. The inner ring shows source samples and the outer ring shows target samples."],
   ["Distributions", "domain", 3, "Feature distributions for the seven tasks. Red indicates source samples and blue indicates target samples."]
 ];
-const state = { view: "modalities", modality: "RFP", region: "all", sort: "dice" };
+const state = { view: "overview", modality: "RFP", region: "all", sort: "dice" };
 let data;
 let groups;
 let csvRows;
@@ -42,12 +42,12 @@ function score(row, key, region) {
   return parts.reduce((sum, v) => sum + Math.round(v * 10000), 0) / (10000 * parts.length);
 }
 
-function legend(overview = false) {
+function legend(paradigms = false) {
   return `<div class="legend" aria-label="Rank key">
     <span><i class="rank-1"></i>1st</span>
     <span><i class="rank-2"></i>2nd</span>
     <span><i class="rank-3"></i>3rd</span>
-    ${overview ? "" : '<span><i class="down"></i>Below target Dice</span>'}
+    ${paradigms ? "" : '<span><i class="down"></i>Below target Dice</span>'}
   </div>`;
 }
 
@@ -175,7 +175,7 @@ function renderDataset() {
   ];
 }
 
-function renderOverview() {
+function renderParadigms() {
   const keys = ["dice", "hd95"];
   const fields = keys.map(key => `<th scope="col">${metrics[key]} ${direction(key)}</th>`).join("");
   csvRows = [["Shift", "Modality", "Dice drop (%)", ...["Source","Target (no TTA)", ...groups.map(g => data.paradigms[g].label)].flatMap(label => keys.map(k => label + " " + metrics[k]))]];
@@ -185,12 +185,12 @@ function renderOverview() {
     const ranks = keys.map(k => rankMap(groups.map(g => scores[g][k]), k));
     csvRows.push([row.domainShift, modality, drop, ...["intra", "target"].flatMap(side => keys.map(k => fmt(crossDomain[k][side], k))), ...groups.flatMap(g => keys.map(k => fmt(scores[g][k], k)))]);
     return `<tr>
-      <th scope="row" class="frozen"><a href="#modalities" data-open="${modality}">${modality} ${icon("arrow-up-right")}</a><small>−${drop}%</small></th>
+      <th scope="row" class="frozen"><a href="#overview" data-open="${modality}">${modality} ${icon("arrow-up-right")}</a><small>−${drop}%</small></th>
       ${keys.map(k => `<td class="transition"><span>${fmt(crossDomain[k].intra,k)}</span> → ${fmt(crossDomain[k].target,k)}</td>`).join("")}
       ${groups.map((g,i) => keys.map((k,j) => `<td class="${j === 0 ? "first " : ""}${rankClass(ranks[j][i])}"><span class="sr">Rank ${ranks[j][i]}: </span>${fmt(scores[g][k],k)}</td>`).join("")).join("")}
     </tr>`;
   };
-  $("overview-panel").innerHTML = `<div class="overview-intro">
+  $("paradigms-panel").innerHTML = `<div class="overview-intro">
     <p>Each paradigm averages five methods. MRI gives equal weight to ET, TC and WT. A drop in Dice of 10% or more before adaptation defines a strong shift.</p>${legend(true)}
   </div>` + ["Strong","Mild"].map(shift => `<section class="shift">
     <h3>${shift} domain shift</h3>
@@ -211,15 +211,15 @@ function renderOverview() {
 }
 
 function render() {
-  const overview = state.view === "overview";
-  $("overview-panel").hidden = !overview;
-  $("modalities-panel").hidden = overview;
-  $("view-title").textContent = overview ? "Paradigm overview" : "Dataset rankings";
-  $("std-label").hidden = overview;
-  $("csv").title = overview ? "Download paradigm scores" : "Download results with standard deviations";
+  const paradigms = state.view === "paradigms";
+  $("overview-panel").hidden = paradigms;
+  $("paradigms-panel").hidden = !paradigms;
+  $("view-title").textContent = paradigms ? "Paradigm comparisons" : "Overview";
+  $("std-label").hidden = paradigms;
+  $("csv").title = paradigms ? "Download paradigm scores" : "Download results with standard deviations";
   highlightSection(state.view);
-  if (overview) {
-    renderOverview();
+  if (paradigms) {
+    renderParadigms();
   } else {
     document.querySelectorAll("[data-modality]").forEach(button => {
       button.setAttribute("aria-pressed", button.dataset.modality === state.modality);
@@ -242,17 +242,19 @@ function selectModality(key) {
 }
 
 function syncView() {
-  const hash = location.hash.slice(1);
-  if (!["overview","modalities"].includes(hash)) return;
-  state.view = hash;
+  const hash = location.hash;
+  if (hash === "#figures" || hash === "#results") return;
+  state.view = hash === "#paradigms" ? "paradigms" : "overview";
   render();
-  $("results").scrollIntoView({ block: "start" });
+  if (["#overview", "#modalities", "#paradigms"].includes(hash)) {
+    $("results").scrollIntoView({ block: "start" });
+  }
 }
 
 function exportCSV() {
   const csv = csvRows.map(row => row.map(cell => '"' + String(cell).replaceAll('"', '""') + '"').join(",")).join("\r\n");
   const link = document.createElement("a");
-  const view = state.view === "overview" ? "paradigms" :
+  const view = state.view === "paradigms" ? "paradigms" :
     [state.modality, state.region === "all" ? "" : state.region, state.sort].filter(Boolean).join("-");
   link.download = "MedSeg-TTA-" + view + ".csv";
   link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -368,18 +370,18 @@ async function init() {
     groups = Object.keys(data.paradigms);
     const totals = [Object.keys(data.methods).length, Object.keys(data.modalityLeaderboards).length, groups.length];
     $("stats").querySelectorAll("b").forEach((el, i) => { el.textContent = totals[i]; });
-    $("footer-updated").textContent = `Tables 4 to 11 · Updated ${data.meta.updated}`;
     modalityButtons();
     $("loading").hidden = true;
     $("csv").disabled = false;
-    if (["#modalities","#overview"].includes(location.hash)) syncView();
-    else {
+    if (location.hash === "#figures" || location.hash === "#results") {
       render();
-      if (location.hash === "#figures") $("figures").scrollIntoView();
+      $(location.hash.slice(1)).scrollIntoView();
+    } else {
+      syncView();
     }
     window.addEventListener("hashchange", syncView);
     narrow.addEventListener("change", () => {
-      if (state.view === "modalities" && state.modality === "MRI" && state.region === "all") renderDataset();
+      if (state.view === "overview" && state.modality === "MRI" && state.region === "all") renderDataset();
     });
     const observer = new IntersectionObserver(([entry]) => {
       highlightSection(entry.isIntersecting ? "figures" : state.view);

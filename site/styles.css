@@ -516,7 +516,6 @@ dialog::backdrop { background: rgba(19,16,42,.64); }
   .plate-picker { gap: 0; justify-content: space-between; }
   .plate-picker button { font-size: clamp(11px,3vw,14px); }
   .footer { flex-wrap: wrap; gap: 6px; }
-  .footer span:nth-child(2) { order: 1; width: 100%; }
   .dialog-head { padding-inline: 14px; }
   .dialog-head h2 { font-size: 20px; }
   #viewer-content, .reading { padding: 14px; }

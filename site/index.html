@@ -12,8 +12,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
     <link rel="preload" href="./assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="./assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./styles.css?v=report-1">
-    <script src="./app.js?v=report-1" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=report-2">
+    <script src="./app.js?v=report-2" defer></script>
   </head>
   <body id="top">
     <a class="skip" href="#results">Skip to results</a>
@@ -21,8 +21,8 @@
       <div class="wrap mast">
         <a class="brand" href="#top"><img src="./assets/mark.svg" width="36" height="34" alt="">MedSeg-TTA</a>
         <nav class="views" aria-label="Section navigation">
-          <a href="#modalities" data-view-link="modalities" aria-current="location">Datasets</a>
-          <a href="#overview" data-view-link="overview">Overview</a>
+          <a href="#overview" data-view-link="overview" aria-current="location">Overview</a>
+          <a href="#paradigms" data-view-link="paradigms">Paradigms</a>
           <a href="#figures" id="figure-link">Figures</a>
         </nav>
         <div class="resources">
@@ -45,9 +45,9 @@
       </section>
       <div class="wrap">
         <div id="results" tabindex="-1">
-          <span id="modalities" class="anchor"></span><span id="overview" class="anchor"></span>
+          <span id="overview" class="anchor"></span><span id="paradigms" class="anchor"></span>
           <header class="tools">
-            <h2 id="view-title" aria-live="polite">Dataset rankings</h2>
+            <h2 id="view-title" aria-live="polite">Overview</h2>
             <div class="utilities">
               <label id="std-label"><input type="checkbox" id="std" checked title="Show standard deviations">Show SD</label>
               <button type="button" data-dialog="guide"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#info-circle"></use></svg>Metrics</button>
@@ -56,11 +56,11 @@
           </header>
           <div id="loading" role="status">Loading benchmark results…</div>
           <noscript>Enable JavaScript to sort the rankings, or open the JSON file above.</noscript>
-          <section id="modalities-panel" aria-labelledby="view-title" hidden>
+          <section id="overview-panel" aria-labelledby="view-title" hidden>
             <div id="dataset-selector" role="group" aria-label="Imaging modality"></div>
             <div id="dataset-detail"></div>
           </section>
-          <section id="overview-panel" aria-labelledby="view-title" hidden></section>
+          <section id="paradigms-panel" aria-labelledby="view-title" hidden></section>
         </div>
         <section class="study" id="figures" aria-labelledby="study-title">
           <div class="abstract">
@@ -79,7 +79,6 @@
     </main>
     <footer class="wrap footer">
       <span>MedSeg-TTA Leaderboard</span>
-      <span id="footer-updated"></span>
       <a href="#top">Back to top <svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#arrow-up"></use></svg></a>
     </footer>
     <dialog id="guide" aria-labelledby="guide-title">
