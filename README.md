@@ -1,84 +1,69 @@
-# A Large-Scale Benchmark for Source-Free Test-Time Adaptation in Medical Image Segmentation
+# MedSeg-TTA
 
-[![GitHub](https://img.shields.io/badge/GitHub-MedSeg--TTA-181717?logo=github)](https://github.com/wenjing-gg/MedSeg-TTA)
-[![Leaderboard](https://img.shields.io/badge/Leaderboard-Live-orange)](https://wenjing-gg.github.io/MedSeg-TTA/)
-[![arXiv](https://img.shields.io/badge/arXiv-Coming%20soon-lightgrey?logo=arxiv)](#)
-[![License](https://img.shields.io/badge/License-MIT-green)](#)
+**A Large-Scale Benchmark for Source-Free Test-Time Adaptation in Medical Image Segmentation**
 
-MedSeg-TTA is a benchmark for test-time adaptation in medical image segmentation. This repository centers on the public leaderboard, the benchmark figures behind it, and the currently available local method implementations organized by paradigm.
+[Paper](https://arxiv.org/abs/2512.02497) · [Leaderboard](https://wenjing-gg.github.io/MedSeg-TTA/#modalities) · [Paradigm comparisons](https://wenjing-gg.github.io/MedSeg-TTA/#overview) · [Results (JSON)](site/data/leaderboard.json)
 
-## Leaderboard
+MedSeg-TTA compares 20 test-time adaptation methods on seven medical image segmentation tasks. Each task keeps the anatomy and imaging modality fixed and changes the dataset. The benchmark asks when adaptation improves a frozen source model’s predictions and whether better overlap also means more accurate boundaries.
 
-<h1 align="center">
-  <a href="https://wenjing-gg.github.io/MedSeg-TTA/">MEDSEG-TTA</a>
-</h1>
+![MedSeg-TTA benchmark and evaluation protocol](site/assets/framework.png)
 
-<p align="center">
-  <a href="https://wenjing-gg.github.io/MedSeg-TTA/">👉 Click here to explore the full leaderboard in detail.</a>
-</p>
+## Tasks
 
-## Benchmark Overview
+| Modality | Segmentation task | Source | Target |
+| --- | --- | --- | --- |
+| MRI | Brain tumor (ET, TC, WT) | BraTS-GLI2024 | BraTS-SSA |
+| CT | Liver | LiTS | SLIVER07 |
+| US | Thyroid nodule | TN3K | DDTI |
+| PATH | Colorectal glands | CRAG | GlaS |
+| DER | Skin lesion | ISIC-2017 | PH² |
+| RFP | Optic structures | RIGA+ (MES) | RIGA+ (MB), Q1 subset |
+| CXR | Lung fields | SZ-CXR | Montgomery |
 
-The benchmark unifies medical TTA evaluation around a shared surface that connects source-target dataset pairs, paradigm-level comparisons, and local method code roots.
+## Methods
 
-![Framework](fig/framework.png)
+The four groups follow the paper and the leaderboard. Each method links to its entry points.
 
-## Dataset Coverage
+| Adaptation paradigm | Methods |
+| --- | --- |
+| Input-level Transformation | [AIF-SFDA](input_level_transformation/AIF-SFDA/), [STDR](input_level_transformation/STDR/), [RSA](input_level_transformation/RSA/), [SFDA-FSM](input_level_transformation/SFDA-FSM/), [DL-TTA](input_level_transformation/DL-TTA/) |
+| Feature-level Alignment | [GraTa](feature_level_alignment/GraTa/), [UDA-MIMA](feature_level_alignment/UDA-MIMA/), [DeTTA](output_level_regularization/DeTTA/), [TestFit](feature_level_alignment/Testfit/), [DANN](feature_level_alignment/DANN/) |
+| Output-level Regularization | [SmaRT](output_level_regularization/SmaRT/), [DG-TTA](output_level_regularization/DG-TTA/), [SaTTCA](output_level_regularization/SaTTCA/), [UPL-SFDA](output_level_regularization/UPL-SFDA/), [TENT](output_level_regularization/tent/) |
+| Prior Estimation | [ProSFDA](prior_estimation/ProSFDA/), [ExploringTTA](prior_estimation/ExploringTTA/), [PASS](prior_estimation/PASS/), [VPTTA](prior_estimation/VPTTA/), [AdaMI](prior_estimation/AdaMI/) |
 
-MedSeg-TTA covers seven modalities and multiple cross-domain source-target pairs spanning MRI, CT, US, PATH, DER, OCT, and CXR.
+## Reading the results
 
-![Dataset Coverage](fig/dataset.png)
+The leaderboard reports mean ± standard deviation over valid cases for each metric. Higher Dice, Jaccard index (JI), sensitivity (Sen) and positive predictive value (PPV) are better; lower 95th-percentile Hausdorff distance (HD95) is better. For MRI, we report Dice, HD95, Sen and PPV separately for enhancing tumor (ET), tumor core (TC) and whole tumor (WT).
 
-## Repository Layout
+If both masks are empty, Dice and JI equal 1; if only one is empty, they equal 0. Sen requires a nonempty reference, PPV a nonempty prediction and HD95 two nonempty masks.
 
-```text
-MedSeg-TTA/
-├── medseg_tta/
-├── site/
-├── feature_level_alignment/
-│   ├── GraTa/
-│   ├── DANN/
-│   ├── UDA-MIMA/
-│   └── Testfit/
-├── input_level_transformation/
-│   ├── SFDA-FSM/
-│   ├── DLTTA/
-│   ├── DeTTA/
-│   ├── AIF-SFDA/
-│   ├── STDR/
-│   └── RSA/
-├── output_level_regularization/
-│   ├── DG-TTA/
-│   ├── SaTTCA/
-│   ├── UPL-SFDA/
-│   ├── SmaRT/
-│   └── tent/
-├── prior_estimation/
-│   ├── ExploringTTA/
-│   ├── AdaMI/
-│   ├── PASS/
-│   ├── VPTTA/
-│   └── ProSFDA/
-└── ASSETS.md
+Each paradigm score averages its five methods equally. MRI counts as one task, with equal weight for ET, TC and WT. A relative Dice drop of at least 10% from source to target before adaptation defines a strong shift; smaller drops are mild.
+
+## Getting started
+
+From the repository root, use Python 3.12 for the legacy scripts. Install PyTorch and a matching torchvision build for your hardware, then run:
+
+```bash
+python -m pip install -e ".[runtime]"
+python -m medseg_tta validate-structure
+python -m medseg_tta show-method dg_tta
 ```
 
-## Assets and Licensing
+For example, 2D DG-TTA uses a single-channel U-Net and reads paired files from the `image` and `mask` subdirectories of the target dataset. Encode binary masks as 0 and 255: the loader treats values above 127 as foreground.
 
-Dataset provenance, third-party code sources, redistribution notes, and license details are documented in [ASSETS.md](ASSETS.md).
+Set `MEDSEG_TARGET_ROOT` to the target dataset, `MEDSEG_MODEL_PATH` to the source checkpoint and `MEDSEG_CHECKPOINT_DIR` to a writable output directory.
 
-## Citation
-
-If you find this project useful, please cite:
-
-```bibtex
-@article{anonymous2025medsegtta,
-  title   = {A Large Scale Benchmark for Test Time Adaptation Methods in Medical Image Segmentation},
-  author  = {Anonymous Authors},
-  journal = {Anonymous preprint},
-  year    = {2025}
-}
+```bash
+python -m medseg_tta run-legacy dg_tta two_d/tta2d.py \
+  --target_dir "$MEDSEG_TARGET_ROOT" \
+  --model_path "$MEDSEG_MODEL_PATH" \
+  --checkpoint_dir "$MEDSEG_CHECKPOINT_DIR"
 ```
 
-## License
+Other entry points use their own arguments and may require additional dependencies. For the optional pretrained ResNet backbones in GraTa and ProSFDA, set `MEDSEG_BACKBONE_PATH` separately from the segmentation checkpoint. Use `python -m medseg_tta show-method` followed by a method name to find its scripts. Obtain images and annotations from the providers listed in [ASSETS.md](ASSETS.md).
 
-This project is released under the MIT License. See `LICENSE` for details.
+## Citation and license
+
+Please cite [MedSeg-TTA (arXiv:2512.02497)](https://arxiv.org/abs/2512.02497) using the [BibTeX entry on arXiv](https://arxiv.org/bibtex/2512.02497), together with the original papers for the methods and datasets you use.
+
+The benchmark framework is released under the [MIT License](LICENSE). Third-party implementations and datasets retain their [original terms](ASSETS.md).
