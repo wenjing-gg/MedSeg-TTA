@@ -4,17 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>MedSeg-TTA Leaderboard</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f6c8f'/%3E%3Cpath fill='white' d='M6 24V8h4l6 9 6-9h4v16h-4V14l-6 9-6-9v10z'/%3E%3C/svg%3E">
     <meta
       name="description"
-      content="A paper-inspired MVP leaderboard for MedSeg-TTA, covering paradigm-level, method-level, and modality-level Dice/HD95 benchmark views."
+      content="Compare 20 test-time adaptation methods across seven medical image segmentation tasks, with per-dataset results, source and target baselines, and four paradigm averages."
     >
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=20261227">
   </head>
   <body>
     <header class="topbar">
       <div class="topbar__brand">
         <span class="topbar__eyebrow">MedSeg-TTA</span>
-        <strong class="topbar__title">Leaderboard MVP</strong>
+        <strong class="topbar__title">Leaderboard</strong>
       </div>
       <nav class="topbar__nav" aria-label="Section navigation">
         <a class="topbar__nav-link" href="#modalities" data-view-link="modalities">Datasets</a>
@@ -22,7 +23,7 @@
       </nav>
       <div class="topbar__actions">
         <a class="topbar__link" href="https://github.com/wenjing-gg/MedSeg-TTA" target="_blank" rel="noreferrer">GitHub Repo</a>
-        <a class="topbar__link" href="./data/leaderboard.json" target="_blank" rel="noreferrer">Open JSON</a>
+        <a class="topbar__link" id="data-link" href="./data/leaderboard.json?v=20261227" target="_blank" rel="noreferrer">Open JSON</a>
       </div>
     </header>
 
@@ -34,13 +35,13 @@
             Loading benchmark summary...
           </p>
           <div class="hero__actions">
-            <a class="jump-link jump-link--primary" href="#modalities" data-view-link="modalities">Open dataset drilldown</a>
-            <a class="jump-link" href="#overview" data-view-link="overview">View paradigm overview</a>
+            <a class="jump-link jump-link--primary" href="#modalities" data-view-link="modalities">View dataset rankings</a>
+            <a class="jump-link" href="#overview" data-view-link="overview">Compare paradigms</a>
           </div>
           <div class="hero__stats" id="hero-stats"></div>
         </div>
         <figure class="hero__figure">
-          <img src="./assets/framework.png" alt="MedSeg-TTA benchmark framework figure">
+          <img src="./assets/framework.png?v=20261227" width="2320" height="1057" alt="MedSeg-TTA framework from source training to target-domain evaluation">
           <figcaption>Benchmark framework for source-free TTA in medical image segmentation.</figcaption>
         </figure>
       </section>
@@ -49,7 +50,7 @@
         <div class="summary__copy">
           <h2 class="section-title">Abstract</h2>
           <p class="section-text">
-            Test-time adaptation (TTA) offers a practical route for deploying medical image segmentation models under domain shift, but current evidence remains fragmented across modalities, tasks and frameworks. We present MedSeg-TTA, a standardized benchmark suite for source-free test-time adaptation in medical image segmentation. It evaluates 20 representative test-time adaptation methods across seven medical imaging modalities with unified preprocessing, backbone initialization and source-free test-time frameworks. The benchmark covers input-level transformation, feature-level alignment, output-level regularization and prior estimation, making it possible to compare where each paradigm succeeds or fails under controlled conditions. Across magnetic resonance imaging, computed tomography, ultrasound, histopathology, dermoscopy, retinal fundus photography and chest X-ray, no paradigm dominates all target domains. Input-level methods give the most consistent Dice gains under appearance shifts, whereas feature-level and output-level methods are often more competitive for boundary-sensitive metrics. Prior-based methods help when anatomy is stable but degrade when priors mismatch the target domain.
+            MedSeg-TTA evaluates 20 test-time adaptation methods under a common protocol for medical image segmentation. The benchmark covers retinal fundus photography, histopathology, dermoscopy, chest X-ray, CT, MRI and ultrasound. No single paradigm leads on every task. On ultrasound, improvements in overlap generally coincide with more accurate boundaries. On brain MRI, the benefit varies by tumor region. Even a mild shift can be challenging: seven of the ten methods that reduced boundary error on colorectal glands also reduced Dice.
           </p>
         </div>
       </section>
@@ -64,7 +65,7 @@
           </div>
         </div>
         <figure class="taxonomy-figure">
-          <img src="./assets/paradigm.png" alt="MedSeg-TTA paradigm overview figure">
+          <img src="./assets/paradigm.png?v=20261227" width="2750" height="889" alt="Input transformations, feature alignment, output regularization and prior estimation">
           <figcaption>Paradigm organization used by the benchmark.</figcaption>
         </figure>
       </section>
@@ -72,11 +73,11 @@
       <section class="controls band">
         <div class="controls__inner">
           <nav class="view-tabs" aria-label="Leaderboard views">
-            <button type="button" class="view-tabs__button is-active" data-view="modalities">Dataset Drilldown</button>
+            <button type="button" class="view-tabs__button is-active" data-view="modalities">Dataset Rankings</button>
             <button type="button" class="view-tabs__button" data-view="overview">Paradigm Overview</button>
           </nav>
           <p class="controls__note">
-            Switch between dataset and paradigm leaderboard views.
+            Higher is better except for HD95. Ties share a rank.
           </p>
         </div>
       </section>
@@ -92,11 +93,19 @@
       </section>
       <section class="view-section is-hidden" id="overview"></section>
 
+      <details class="reporting">
+        <summary>Metrics and averaging</summary>
+        <p>Tables show the mean ± standard deviation across valid cases. Red, orange and yellow mark the top three ranks. Gray rows indicate lower Dice than the unadapted target baseline.</p>
+        <p>Dice and Jaccard index (JI) measure overlap. HD95 is the 95th percentile Hausdorff distance. Sensitivity (Sen) measures how much of the reference is recovered; positive predictive value (PPV) measures how much of the prediction is correct.</p>
+        <p>Dice and JI are 1 for two empty masks and 0 if only one is empty. Sen requires a nonempty reference, PPV a nonempty prediction, and HD95 both. Each metric uses the cases for which it is defined.</p>
+        <p>For MRI, ET is the enhancing tumor, TC the tumor core and WT the whole tumor. Sorting uses the mean across the three regions. Highlights compare methods within each region.</p>
+      </details>
+
     </main>
 
     <footer class="footer">
       <div class="footer__left">
-        <strong>MedSeg-TTA Leaderboard MVP</strong>
+        <strong>MedSeg-TTA Leaderboard</strong>
         <span id="footer-updated">Updated from benchmark tables.</span>
       </div>
       <div class="footer__right">
@@ -105,6 +114,6 @@
       </div>
     </footer>
 
-    <script src="./app.js" defer></script>
+    <script src="./app.js?v=20261227" defer></script>
   </body>
 </html>

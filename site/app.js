@@ -2,9 +2,8 @@
   const state = {
     data: null,
     view: "modalities",
-    modality: "OCT",
-    sortBy: "dice",
-    region: "WT"
+    modality: "RFP",
+    sortBy: "dice"
   };
 
   const paradigmOrder = [
@@ -13,7 +12,6 @@
     "output_level_regularization",
     "prior_estimation"
   ];
-  const modalityOrder = ["OCT", "PATH", "DER", "CXR", "MRI", "CT", "US"];
   const viewIds = new Set(["overview", "modalities"]);
   const modalityMetricLabels = {
     dice: "Dice ↑",
@@ -22,131 +20,21 @@
     sen: "Sen ↑",
     ppv: "PPV ↑"
   };
-  const localMethodRoutes = {
-    "AIF-SFDA": {
-      two_d: "input_level_transformation/AIF-SFDA/two_d"
-    },
-    STDR: {
-      two_d: "input_level_transformation/STDR/two_d",
-      three_d: "input_level_transformation/STDR/three_d"
-    },
-    RSA: {
-      three_d: "input_level_transformation/RSA/three_d"
-    },
-    "SFDA-FSM": {
-      two_d: "input_level_transformation/SFDA-FSM/two_d",
-      three_d: "input_level_transformation/SFDA-FSM/three_d"
-    },
-    "DL-TTA": {
-      two_d: "input_level_transformation/DL-TTA/two_d",
-      three_d: "input_level_transformation/DL-TTA/three_d"
-    },
-    "UPL-SFDA": {
-      two_d: "output_level_regularization/UPL-SFDA/two_d",
-      three_d: "output_level_regularization/UPL-SFDA/three_d"
-    },
-    GraTa: {
-      two_d: "feature_level_alignment/GraTa/two_d",
-      three_d: "feature_level_alignment/GraTa/three_d"
-    },
-    "UDA-MIMA": {
-      two_d: "feature_level_alignment/UDA-MIMA/two_d",
-      three_d: "feature_level_alignment/UDA-MIMA/three_d"
-    },
-    DANN: {
-      two_d: "feature_level_alignment/DANN/two_d",
-      three_d: "feature_level_alignment/DANN/three_d"
-    },
-    TestFit: {
-      two_d: "feature_level_alignment/Testfit/two_d",
-      three_d: "feature_level_alignment/Testfit/three_d"
-    },
-    "DG-TTA": {
-      two_d: "output_level_regularization/DG-TTA/two_d",
-      three_d: "output_level_regularization/DG-TTA/three_d"
-    },
-    SaTTCA: {
-      two_d: "output_level_regularization/SaTTCA/two_d",
-      three_d: "output_level_regularization/SaTTCA/three_d"
-    },
-    TENT: {
-      two_d: "output_level_regularization/tent/two_d",
-      three_d: "output_level_regularization/tent/three_d"
-    },
-    ProSFDA: {
-      two_d: "prior_estimation/ProSFDA/two_d",
-      three_d: "prior_estimation/ProSFDA/three_d"
-    },
-    ExploringTTA: {
-      three_d: "prior_estimation/ExploringTTA/three_d"
-    },
-    PASS: {
-      two_d: "prior_estimation/PASS/two_d",
-      three_d: "prior_estimation/PASS/three_d"
-    },
-    AdaMI: {
-      two_d: "prior_estimation/AdaMI/two_d",
-      three_d: "prior_estimation/AdaMI/three_d"
-    }
-  };
-  const modalityProfiles = {
-    OCT: {
-      source: "RIGA+ (MES)",
-      target: "RIGA+ (MB)",
-      task: "Fundus optic disc and cup",
-      dimension: "2D"
-    },
-    PATH: {
-      source: "CRAG",
-      target: "Glas",
-      task: "Histopathology gland",
-      dimension: "2D"
-    },
-    DER: {
-      source: "ISIC-2017",
-      target: "PH²",
-      task: "Skin lesion",
-      dimension: "2D"
-    },
-    CXR: {
-      source: "SZ-CXR",
-      target: "Montgomery",
-      task: "Lung field",
-      dimension: "2D"
-    },
-    MRI: {
-      source: "BraTS-GLI2024",
-      target: "BraTS-SSA",
-      task: "Brain tumor regions",
-      dimension: "3D"
-    },
-    CT: {
-      source: "LiTS",
-      target: "3D-IRCADB",
-      task: "Liver",
-      dimension: "3D"
-    },
-    US: {
-      source: "TN3K",
-      target: "DDTI",
-      task: "Thyroid nodule",
-      dimension: "2D"
-    }
-  };
-
   try {
-    const response = await fetch("./data/leaderboard.json");
+    const response = await fetch(document.getElementById("data-link").href);
     if (!response.ok) {
       throw new Error("Unable to load leaderboard.json");
     }
 
     state.data = await response.json();
-    decorateMethods(state.data);
     initializeStaticContent(state);
     bindViewTabs(state);
     bindJumpLinks(state);
     syncViewWithHash(state);
     renderAll(state);
+    if (window.location.hash === "#" + state.view) {
+      document.getElementById(state.view).scrollIntoView({ behavior: "instant" });
+    }
   } catch (error) {
     renderError(error);
   }
@@ -155,29 +43,17 @@
     const main = document.querySelector(".page");
     main.innerHTML = `
       <section class="band">
-        <h1 class="hero__title">The MVP page could not read its benchmark data.</h1>
+        <h1 class="hero__title">Could not load benchmark data.</h1>
         <p class="hero__lede">${escapeHtml(String(error.message || error))}</p>
       </section>
     `;
-  }
-
-  function decorateMethods(data) {
-    Object.entries(localMethodRoutes).forEach(([methodName, routes]) => {
-      if (!data.methods[methodName]) {
-        return;
-      }
-      data.methods[methodName].routes = routes;
-      data.methods[methodName].dimensions = Object.keys(routes);
-      data.methods[methodName].local = true;
-      data.methods[methodName].codePath = getRootPath(routes);
-    });
   }
 
   function initializeStaticContent(stateRef) {
     const { data } = stateRef;
     document.title = data.meta.title;
     document.getElementById("hero-lede").textContent = data.meta.subtitle;
-    document.getElementById("footer-updated").textContent = `Updated ${data.meta.updated} from benchmark tables.`;
+    document.getElementById("footer-updated").textContent = `Updated ${data.meta.updated} · Revised benchmark, Tables 4–11`;
 
     const stats = [
       { value: Object.keys(data.modalityLeaderboards).length, label: "Modalities" },
@@ -266,10 +142,8 @@
     container.innerHTML = `
       <div class="section-head">
         <div>
-          <h2 class="section-title">Paradigm-level overview across domain shift regimes</h2>
-          <p class="section-text">
-            Cross-domain cells keep the paper's intra-domain to target-domain transition, while the four paradigm blocks expose Dice and HD95 behavior side by side. The top three paradigm scores for each row are highlighted directly inside the table.
-          </p>
+          <h2 class="section-title">Paradigm rankings</h2>
+          <p class="section-text">Each score averages the five methods in its paradigm. MRI weights ET, TC and WT equally. A relative drop in Dice of at least 10% before adaptation defines a strong shift.</p>
         </div>
       </div>
       <div class="overview-grid">
@@ -283,15 +157,12 @@
     return `
       <div class="table-block">
         <h3 class="table-block__title">${groupTitle} domain shift</h3>
-        <p class="table-block__subtitle">
-          Higher Dice and lower HD95 indicate better target-domain segmentation. The cross-domain columns show how far source-domain performance drops before TTA is applied.
-        </p>
         <div class="table-shell">
           <table class="paper-table overview-table">
             <thead>
               <tr>
                 <th rowspan="2">Modality</th>
-                <th colspan="2">Cross-domain</th>
+                <th colspan="2">Source → Target (no TTA)</th>
                 ${paradigmOrder
                   .map((key) => `<th colspan="2">${data.paradigms[key].symbol} ${data.paradigms[key].shortLabel}</th>`)
                   .join("")}
@@ -320,7 +191,7 @@
 
                   return `
                     <tr>
-                      <th>${row.modality}</th>
+                      <th>${row.modality}<span class="shift-value">−${data.modalityLeaderboards[row.modality].diceDropPercent.toFixed(1)}%</span></th>
                       <td class="metric-cell">${stackTransition(row.crossDomain.dice.intra, row.crossDomain.dice.target, "dice")}</td>
                       <td class="metric-cell">${stackTransition(row.crossDomain.hd95.intra, row.crossDomain.hd95.target, "hd95")}</td>
                       ${paradigmOrder
@@ -399,7 +270,7 @@
 
   function renderModalityExplorer(stateRef) {
     const { data } = stateRef;
-    const modalityKeys = modalityOrder.filter((key) => data.modalityLeaderboards[key]);
+    const modalityKeys = Object.keys(data.modalityLeaderboards);
     const datasetSelector = document.getElementById("dataset-selector");
     const sortTabs = document.getElementById("sort-tabs");
 
@@ -421,8 +292,8 @@
     });
 
     sortTabs.innerHTML = `
-      <button type="button" class="segmented__button ${stateRef.sortBy === "dice" ? "is-active" : ""}" data-sort="dice">Sort by Dice</button>
-      <button type="button" class="segmented__button ${stateRef.sortBy === "hd95" ? "is-active" : ""}" data-sort="hd95">Sort by HD95</button>
+      <button type="button" class="segmented__button ${stateRef.sortBy === "dice" ? "is-active" : ""}" aria-pressed="${stateRef.sortBy === "dice"}" data-sort="dice">Sort by Dice</button>
+      <button type="button" class="segmented__button ${stateRef.sortBy === "hd95" ? "is-active" : ""}" aria-pressed="${stateRef.sortBy === "hd95"}" data-sort="hd95">Sort by HD95</button>
     `;
     sortTabs.querySelectorAll("[data-sort]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -438,7 +309,7 @@
         `
           <div class="section-head">
             <div>
-              <h2 class="section-title">Dataset drilldown</h2>
+              <h2 class="section-title">Dataset rankings</h2>
             </div>
           </div>
         `
@@ -450,12 +321,24 @@
     document.getElementById("dataset-detail").innerHTML = renderDatasetSection(stateRef, selectedKey, data.modalityLeaderboards[selectedKey]);
   }
 
+  function datasetHeader(key, modality) {
+    const { source, target, task, dimension, targetSize, domainShift, diceDropPercent, regional } = modality;
+    return `
+      <div class="dataset-section__head">
+        <div>
+          <h3 class="table-block__title">${key} · ${task}</h3>
+          <p class="section-text">${dimension} · ${source} → ${target} (${targetSize}) · ${domainShift} shift (−${diceDropPercent.toFixed(1)}% Dice)</p>
+          ${regional ? '<p class="table-footnote">Sorted by the mean across ET, TC and WT. Each region is highlighted separately.</p>' : ""}
+        </div>
+      </div>
+    `;
+  }
+
   function renderDatasetSection(stateRef, modalityKey, modality) {
     if (modality.regional) {
       return renderRegionalDatasetSection(stateRef, modalityKey, modality);
     }
     const data = stateRef.data;
-    const profile = modalityProfiles[modalityKey] || {};
     const region = "WT";
     const rows = Object.entries(modality.methods).map(([method, metrics]) => ({ method, metrics }));
     rows.sort((left, right) => {
@@ -481,33 +364,10 @@
       ])
     );
     const targetDice = getMetricValue(modality.baseline.target, "dice", modality, region);
-    const contextChips = [
-      { label: "Task", value: profile.task || "—" },
-      { label: "Dataset", value: profile.source && profile.target ? `${profile.source} → ${profile.target}` : "—", wide: true },
-      { label: "Runtime", value: profile.dimension || "Mixed" },
-      { label: "Shift", value: modality.domainShift }
-    ];
 
     return `
       <section class="dataset-section" id="dataset-${modalityKey}">
-        <div class="dataset-section__head">
-          <div>
-            <h3 class="table-block__title">${modalityKey} dataset performance</h3>
-            <p class="section-text">${escapeHtml(profile.source || "Source")} → ${escapeHtml(profile.target || "Target")} · ${rows.length} methods · ${metricKeys.map((metric) => modalityMetricLabels[metric].replace(/[↑↓]/g, "").trim()).join(", ")}</p>
-          </div>
-        </div>
-        <div class="context-strip dataset-context">
-          ${contextChips
-            .map(
-              (chip) => `
-                <div class="context-chip ${chip.wide ? "context-chip--wide" : ""}">
-                  <span class="context-chip__label">${escapeHtml(chip.label)}</span>
-                  <span class="context-chip__value">${escapeHtml(chip.value)}</span>
-                </div>
-              `
-            )
-            .join("")}
-        </div>
+        ${datasetHeader(modalityKey, modality)}
         <div class="table-shell">
           <table class="paper-table paper-table--metrics">
             <thead>
@@ -519,12 +379,12 @@
             </thead>
             <tbody>
               <tr class="group-divider">
-                <th>Intra-domain</th>
+                <th>Source domain</th>
                 <td>Source baseline</td>
                 ${metricKeys.map((metric) => metricCell(modality.baseline.intra, metric, modality, region)).join("")}
               </tr>
               <tr>
-                <th>Target-domain (w/o TTA)</th>
+                <th>Target (no TTA)</th>
                 <td>Target baseline</td>
                 ${metricKeys.map((metric) => metricCell(modality.baseline.target, metric, modality, region)).join("")}
               </tr>
@@ -537,7 +397,7 @@
                   return `
                     <tr class="${belowTarget ? "below-target" : ""}">
                       <td>${methodLabel(row.method, metadata)}</td>
-                      <td>${paradigm.symbol} ${paradigm.label}</td>
+                      <td>${paradigm.label}</td>
                       ${metricKeys.map((metric) => metricCell(row.metrics, metric, modality, region, rankClass(rankMaps[metric][row.method]))).join("")}
                     </tr>
                   `;
@@ -552,7 +412,6 @@
 
   function renderRegionalDatasetSection(stateRef, modalityKey, modality) {
     const data = stateRef.data;
-    const profile = modalityProfiles[modalityKey] || {};
     const rows = Object.entries(modality.methods).map(([method, metrics]) => ({ method, metrics }));
     rows.sort((left, right) => {
       const leftValue = getSortValue(left.metrics, stateRef.sortBy, modality);
@@ -578,34 +437,10 @@
     });
 
     const targetDice = getRegionalAverage(modality.baseline.target, "dice", modality);
-    const contextChips = [
-      { label: "Task", value: profile.task || "—" },
-      { label: "Dataset", value: profile.source && profile.target ? `${profile.source} → ${profile.target}` : "—", wide: true },
-      { label: "Runtime", value: profile.dimension || "Mixed" },
-      { label: "Regions", value: modality.regions.join(" / ") },
-      { label: "Shift", value: modality.domainShift }
-    ];
 
     return `
       <section class="dataset-section" id="dataset-${modalityKey}">
-        <div class="dataset-section__head">
-          <div>
-            <h3 class="table-block__title">${modalityKey} dataset performance</h3>
-            <p class="section-text">${escapeHtml(profile.source || "Source")} → ${escapeHtml(profile.target || "Target")} · ${rows.length} methods · ${modality.regions.join(", ")} regions</p>
-          </div>
-        </div>
-        <div class="context-strip dataset-context">
-          ${contextChips
-            .map(
-              (chip) => `
-                <div class="context-chip ${chip.wide ? "context-chip--wide" : ""}">
-                  <span class="context-chip__label">${escapeHtml(chip.label)}</span>
-                  <span class="context-chip__value">${escapeHtml(chip.value)}</span>
-                </div>
-              `
-            )
-            .join("")}
-        </div>
+        ${datasetHeader(modalityKey, modality)}
         <div class="table-shell">
           <table class="paper-table paper-table--metrics paper-table--regional">
             <thead>
@@ -622,12 +457,12 @@
             </thead>
             <tbody>
               <tr class="group-divider">
-                <th>Intra-domain</th>
+                <th>Source domain</th>
                 <td>Source baseline</td>
                 ${modality.regions.map((region) => metricKeys.map((metric) => metricCell(modality.baseline.intra, metric, modality, region)).join("")).join("")}
               </tr>
               <tr>
-                <th>Target-domain (w/o TTA)</th>
+                <th>Target (no TTA)</th>
                 <td>Target baseline</td>
                 ${modality.regions.map((region) => metricKeys.map((metric) => metricCell(modality.baseline.target, metric, modality, region)).join("")).join("")}
               </tr>
@@ -640,7 +475,7 @@
                   return `
                     <tr class="${belowTarget ? "below-target" : ""}">
                       <td>${methodLabel(row.method, metadata)}</td>
-                      <td>${paradigm.symbol} ${paradigm.label}</td>
+                      <td>${paradigm.label}</td>
                       ${modality.regions
                         .map((region) =>
                           metricKeys
@@ -659,61 +494,6 @@
     `;
   }
 
-  function renderLocalCodeSection(stateRef) {
-    const { data } = stateRef;
-    const summaryByMethod = Object.fromEntries(data.methodSummary.map((row) => [row.method, row]));
-    const container = document.getElementById("local-grid");
-
-    container.innerHTML = paradigmOrder
-      .map((paradigmKey) => {
-        const paradigm = data.paradigms[paradigmKey];
-        const methods = Object.entries(data.methods)
-          .filter(([, metadata]) => metadata.paradigm === paradigmKey)
-          .sort((left, right) => summaryByMethod[right[0]].meanDice - summaryByMethod[left[0]].meanDice);
-        const localCount = methods.filter(([, metadata]) => metadata.local).length;
-
-        if (methods.length === 0) {
-          return "";
-        }
-
-        return `
-          <section class="local-group">
-            <div class="local-group__header">
-              <div>
-                <h3 class="local-group__title">${paradigm.label}</h3>
-              </div>
-              <p class="local-group__meta">${methods.length} methods, ${localCount} with code</p>
-            </div>
-            <div class="local-group__methods">
-              ${methods
-                .map(([methodName, metadata]) => {
-                  const summary = summaryByMethod[methodName];
-                  return `
-                    <article class="local-method">
-                      <div class="local-method__header">
-                        <div>
-                          <h4 class="local-method__name">${escapeHtml(methodName)}</h4>
-                          <p class="local-method__meta">${escapeHtml(metadata.venue)} ${escapeHtml(metadata.ref)}</p>
-                        </div>
-                        <div class="local-method__metrics mono">
-                          <span>Dice ${formatMetric(summary.meanDice, "dice")}</span>
-                          <span>HD95 ${formatMetric(summary.meanHd95, "hd95")}</span>
-                        </div>
-                      </div>
-                      <div class="method-label__links">
-                        ${buildRoutePills(metadata, data.meta.repositoryUrl, { includeRoot: true, className: "inline-pill" })}
-                      </div>
-                    </article>
-                  `;
-                })
-                .join("")}
-            </div>
-          </section>
-        `;
-      })
-      .join("");
-  }
-
   function stackTransition(sourceValue, targetValue, metric) {
     return `
       <div class="metric-stack">
@@ -724,63 +504,15 @@
     `;
   }
 
-  function buildRoutePills(metadata, repositoryUrl, options) {
-    if (!metadata.local || !metadata.codePath) {
-      return "";
-    }
-
-    const settings = {
-      includeRoot: true,
-      className: "inline-pill",
-      ...options
-    };
-    const links = [];
-    if (settings.includeRoot) {
-      links.push({ label: "Root", path: metadata.codePath });
-    }
-    Object.entries(metadata.routes || {}).forEach(([dimension, path]) => {
-      links.push({ label: formatDimensionLabel(dimension), path });
-    });
-
-    return links
-      .map(
-        (link) => `
-          <a class="${settings.className}" href="${repositoryUrl}/tree/main/${link.path}" target="_blank" rel="noreferrer">
-            ${link.label}
-          </a>
-        `
-      )
-      .join("");
-  }
-
-  function getRootPath(routes) {
-    const routeValues = Object.values(routes);
-    if (routeValues.length === 0) {
-      return "";
-    }
-    return routeValues[0].replace(/\/(?:two_d|three_d)$/, "");
-  }
-
-  function availabilityCell(metadata, repositoryUrl) {
-    if (!metadata.local || !metadata.codePath) {
-      return `<span class="inline-pill">Paper only</span>`;
-    }
-    return `
-      <div class="method-label__links">
-        <span class="inline-pill inline-pill--local">In repo</span>
-        ${buildRoutePills(metadata, repositoryUrl, { includeRoot: true, className: "inline-pill" })}
-      </div>
-    `;
-  }
-
   function methodLabel(methodName, metadata) {
     const paradigm = state.data.paradigms[metadata.paradigm];
     return `
       <div class="method-label">
         <span class="method-label__symbol" style="color:${paradigm.color}">${paradigm.symbol}</span>
         <div class="method-label__text">
-          <span class="method-label__name">${escapeHtml(methodName)}</span>
-          <span class="method-label__meta">${escapeHtml(metadata.venue)} ${escapeHtml(metadata.ref)}</span>
+          <a class="method-label__name" href="${state.data.meta.repositoryUrl}/tree/main/${metadata.codePath}" target="_blank" rel="noreferrer">${escapeHtml(methodName)}</a>
+          <a class="method-label__meta" href="${escapeHtml(metadata.paperUrl)}" target="_blank" rel="noreferrer">${escapeHtml(metadata.venue)} ${escapeHtml(metadata.ref)}</a>
+          <span class="method-label__paradigm">${paradigm.shortLabel}</span>
         </div>
       </div>
     `;
@@ -794,8 +526,12 @@
       return higherIsBetter ? b - a : a - b;
     });
     const map = {};
+    let rank;
     sorted.forEach((row, index) => {
-      map[row[resolvedIdKey]] = index + 1;
+      if (index === 0 || row[key] !== sorted[index - 1][key]) {
+        rank = index + 1;
+      }
+      map[row[resolvedIdKey]] = rank;
     });
     return map;
   }
@@ -818,22 +554,8 @@
     }, {});
   }
 
-  function average(values) {
-    return values.reduce((total, value) => total + value, 0) / values.length;
-  }
-
-  function formatDimensionLabel(dimension) {
-    if (dimension === "two_d") {
-      return "2D";
-    }
-    if (dimension === "three_d") {
-      return "3D";
-    }
-    return dimension;
-  }
-
   function formatMetric(value, metric) {
-    if (metric === "dice") {
+    if (metric !== "hd95") {
       return Number(value).toFixed(4);
     }
     return Number(value).toFixed(2);
