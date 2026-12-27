@@ -2,7 +2,7 @@
 
 **A Large-Scale Benchmark for Source-Free Test-Time Adaptation in Medical Image Segmentation**
 
-[Paper](https://arxiv.org/abs/2512.02497) · [Leaderboard](https://wenjing-gg.github.io/MedSeg-TTA/#modalities) · [Paradigm comparisons](https://wenjing-gg.github.io/MedSeg-TTA/#overview) · [Results (JSON)](site/data/leaderboard.json)
+[Paper](https://arxiv.org/abs/2512.02497) · [Leaderboard](https://wenjing-gg.github.io/MedSeg-TTA/) · [Paradigm comparisons](https://wenjing-gg.github.io/MedSeg-TTA/#overview) · [Results (JSON)](site/data/leaderboard.json)
 
 MedSeg-TTA compares 20 test-time adaptation methods on seven medical image segmentation tasks. Each task keeps the anatomy and imaging modality fixed and changes the dataset. The benchmark asks when adaptation improves a frozen source model’s predictions and whether better overlap also means more accurate boundaries.
 
