@@ -26,7 +26,7 @@ def get_dataset_type_from_path(data_path: str) -> str:
     return 'CT'
 
 def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: Optional[str]=None) -> Tuple[str, str]:
-    dataset_mapping = {'CT': 'TTA-3DCT'}
+    dataset_mapping = {'CT': 'TTA-3DCT', 'SLIVER07': 'TTA-3DCT'}
     if dataset_type not in dataset_mapping:
         raise ValueError(f'Unsupported dataset type: {dataset_type}')
     dataset_folder = dataset_mapping[dataset_type]
@@ -35,7 +35,7 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: Optional
         raise ValueError('Specify base_dir or set MEDSEG_DATA_ROOT.')
     dataset_path = os.path.join(base_dir, dataset_folder)
     if subfolder is None:
-        subfolder = _auto_select_subfolder(dataset_path, dataset_type)
+        subfolder = 'SLIVER07'
     if subfolder:
         image_dir = os.path.join(dataset_path, subfolder, 'image')
         mask_dir = os.path.join(dataset_path, subfolder, 'mask')
@@ -43,18 +43,6 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: Optional
         image_dir = os.path.join(dataset_path, 'image')
         mask_dir = os.path.join(dataset_path, 'mask')
     return (image_dir, mask_dir)
-
-def _auto_select_subfolder(dataset_path: str, dataset_type: str) -> str:
-    if not os.path.exists(dataset_path):
-        return ''
-    try:
-        subfolders = [f for f in os.listdir(dataset_path) if os.path.isdir(os.path.join(dataset_path, f))]
-    except PermissionError:
-        return ''
-    if not subfolders:
-        return ''
-    underscore_folders = sorted([f for f in subfolders if f.endswith('_')])
-    return underscore_folders[0] if underscore_folders else sorted(subfolders)[0]
 
 def resolve_dirs(target_dir: Optional[str], image_dir: Optional[str], mask_dir: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
     if image_dir and mask_dir:
@@ -205,7 +193,7 @@ def _show_dice(df, names_test, dice_values, hd95_values, iou_values, pa_values, 
         df['file_id'].append(name)
         for key, value in tumor_metrics.items():
             df[f'tumor_{key}'].append(value)
-        print('ID: {name}, Tumor Dice={dice:.4f}, HD95={hd95:.2f}, IoU={iou:.4f}, PA={pa:.4f}, RVE={rve:.4f}, Sensitivity={sensitivity:.4f}, PPV={ppv:.4f}'.format(name=name, **tumor_metrics))
+        print('ID: {name}, Liver Dice={dice:.4f}, HD95={hd95:.2f}, IoU={iou:.4f}, PA={pa:.4f}, RVE={rve:.4f}, Sensitivity={sensitivity:.4f}, PPV={ppv:.4f}'.format(name=name, **tumor_metrics))
     return df
 
 class SFDAFSMWrapper(nn.Module):
@@ -416,7 +404,7 @@ def test_on_target(args, device):
                 loss_test_dict[k] = 0.0
         stats_dict = {metric: {'mean': float(np.mean(values)) if len(values) else 0.0, 'std': float(np.std(values)) if len(values) else 0.0} for metric, values in metric_store.items()}
         timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        report = f'\n{'=' * 40}\n测试时间: {timestamp}\n测试配置:\n- 图像模态: {args.img}\n- 算法: SFDA-FSM (Baseline)\n\n肿瘤指标 (均值±标准差):\n- Dice        : {stats_dict['dice']['mean']:.4f} ± {stats_dict['dice']['std']:.4f}\n- HD95 (mm)   : {stats_dict['hd95']['mean']:.2f} ± {stats_dict['hd95']['std']:.2f}\n- IoU         : {stats_dict['iou']['mean']:.4f} ± {stats_dict['iou']['std']:.4f}\n- PA          : {stats_dict['pa']['mean']:.4f} ± {stats_dict['pa']['std']:.4f}\n- RVE         : {stats_dict['rve']['mean']:.4f} ± {stats_dict['rve']['std']:.4f}\n    - Sensitivity : {stats_dict['sensitivity']['mean']:.4f} ± {stats_dict['sensitivity']['std']:.4f}\n    - PPV         : {stats_dict['ppv']['mean']:.4f} ± {stats_dict['ppv']['std']:.4f}\n    {'=' * 70}\n    '
+        report = f'\n{'=' * 40}\n测试时间: {timestamp}\n测试配置:\n- 图像模态: {args.img}\n- 算法: SFDA-FSM (Baseline)\n\n肝脏指标 (均值±标准差):\n- Dice        : {stats_dict['dice']['mean']:.4f} ± {stats_dict['dice']['std']:.4f}\n- HD95 (mm)   : {stats_dict['hd95']['mean']:.2f} ± {stats_dict['hd95']['std']:.2f}\n- IoU         : {stats_dict['iou']['mean']:.4f} ± {stats_dict['iou']['std']:.4f}\n- PA          : {stats_dict['pa']['mean']:.4f} ± {stats_dict['pa']['std']:.4f}\n- RVE         : {stats_dict['rve']['mean']:.4f} ± {stats_dict['rve']['std']:.4f}\n    - Sensitivity : {stats_dict['sensitivity']['mean']:.4f} ± {stats_dict['sensitivity']['std']:.4f}\n    - PPV         : {stats_dict['ppv']['mean']:.4f} ± {stats_dict['ppv']['std']:.4f}\n    {'=' * 70}\n    '
         result_file = os.path.join(result_dir, f'sfda-fsm_ct_{args.img}_{timestamp}.txt')
         with open(result_file, 'w') as f:
             f.write(report)
@@ -624,7 +612,7 @@ def test_on_target_with_sfda_fsm(args, device):
     save_path = os.path.join(save_dir, filename)
     torch.save(model.base_model.state_dict(), save_path)
     print('💾 SFDA-FSM适配后模型权重已保存')
-    report = f'\n{'=' * 70}\nSFDA-FSM CT 适应测试报告\n测试时间: {timestamp}\n\n📋 测试配置:\n- 图像模态: {args.img}\n- 算法: SFDA-FSM (域反转 + FDA + CDD + CADC)\n\n🔬 学习率策略:\n- 初始学习率: {args.lr}\n- 衰减指数: {args.power}\n- 迭代步数: {total_iterations}\n\n⚙️ 优化器:\n- 类型: AdamW\n- Beta: (0.9, 0.999)\n- Weight Decay: {args.weight_decay}\n\n📊 损失统计:\n- 蒸馏损失: {loss_test_dict.get('distill_loss', 0):.6f}\n- 对比损失: {loss_test_dict.get('contrast_loss', 0):.6f}\n- 一致性损失: {loss_test_dict.get('consistency_loss', 0):.6f}\n- 总损失: {loss_test_dict.get('total_loss', 0):.6f}\n\n    🏆 肿瘤指标 (均值±标准差):\n    - Dice        : {stats_dict['dice']['mean']:.4f} ± {stats_dict['dice']['std']:.4f}\n    - HD95 (mm)   : {stats_dict['hd95']['mean']:.2f} ± {stats_dict['hd95']['std']:.2f}\n    - IoU         : {stats_dict['iou']['mean']:.4f} ± {stats_dict['iou']['std']:.4f}\n    - PA          : {stats_dict['pa']['mean']:.4f} ± {stats_dict['pa']['std']:.4f}\n    - RVE         : {stats_dict['rve']['mean']:.4f} ± {stats_dict['rve']['std']:.4f}\n    - Sensitivity : {stats_dict['sensitivity']['mean']:.4f} ± {stats_dict['sensitivity']['std']:.4f}\n    - PPV         : {stats_dict['ppv']['mean']:.4f} ± {stats_dict['ppv']['std']:.4f}\n    {'=' * 70}\n    '
+    report = f'\n{'=' * 70}\nSFDA-FSM CT 适应测试报告\n测试时间: {timestamp}\n\n📋 测试配置:\n- 图像模态: {args.img}\n- 算法: SFDA-FSM (域反转 + FDA + CDD + CADC)\n\n🔬 学习率策略:\n- 初始学习率: {args.lr}\n- 衰减指数: {args.power}\n- 迭代步数: {total_iterations}\n\n⚙️ 优化器:\n- 类型: AdamW\n- Beta: (0.9, 0.999)\n- Weight Decay: {args.weight_decay}\n\n📊 损失统计:\n- 蒸馏损失: {loss_test_dict.get('distill_loss', 0):.6f}\n- 对比损失: {loss_test_dict.get('contrast_loss', 0):.6f}\n- 一致性损失: {loss_test_dict.get('consistency_loss', 0):.6f}\n- 总损失: {loss_test_dict.get('total_loss', 0):.6f}\n\n    🏆 肝脏指标 (均值±标准差):\n    - Dice        : {stats_dict['dice']['mean']:.4f} ± {stats_dict['dice']['std']:.4f}\n    - HD95 (mm)   : {stats_dict['hd95']['mean']:.2f} ± {stats_dict['hd95']['std']:.2f}\n    - IoU         : {stats_dict['iou']['mean']:.4f} ± {stats_dict['iou']['std']:.4f}\n    - PA          : {stats_dict['pa']['mean']:.4f} ± {stats_dict['pa']['std']:.4f}\n    - RVE         : {stats_dict['rve']['mean']:.4f} ± {stats_dict['rve']['std']:.4f}\n    - Sensitivity : {stats_dict['sensitivity']['mean']:.4f} ± {stats_dict['sensitivity']['std']:.4f}\n    - PPV         : {stats_dict['ppv']['mean']:.4f} ± {stats_dict['ppv']['std']:.4f}\n    {'=' * 70}\n    '
     result_file = os.path.join(result_dir, f'sfda_fsm_{args.img}_{timestamp}.txt')
     with open(result_file, 'w') as f:
         f.write(report)
@@ -650,18 +638,18 @@ def adjust_learning_rate(optimizer, i_iter, length, base_lr, power=0.9):
     return lr
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='SFDA-FSM · CT 目标域测试')
-    parser.add_argument('--target_dir', type=str, default=None, help='包含 image/ 与 mask/ 子目录的目标数据根路径')
+    parser.add_argument('--target_dir', type=str, default=None, help='SLIVER07 target with paired image and mask subdirectories')
     parser.add_argument('--image_dir', type=str, default=None, help='可选，单独指定图像目录')
     parser.add_argument('--mask_dir', type=str, default=None, help='可选，单独指定掩码目录')
     parser.add_argument('--dataset_type', type=str, default='CT', help='用于自动映射的数据集类型')
-    parser.add_argument('--subfolder', type=str, default=None, help='TTA 数据集子文件夹')
+    parser.add_argument('--subfolder', type=str, default=None, help='CT target subset (default: SLIVER07)')
     parser.add_argument('--base_dir', type=str, default=None, help='自动映射数据集的根目录')
     parser.add_argument('--checkpoint_dir', type=str, default=os.getenv('MEDSEG_CHECKPOINT_DIR'), required=not os.getenv('MEDSEG_CHECKPOINT_DIR'), help='保存权重与结果的根目录')
     parser.add_argument('--model_type', type=str, default='unet3d', choices=['nnunet', 'unet3d'], help='选择模型架构类型 (nnunet 或 unet3d)')
     parser.add_argument('--model_path', type=str, default=os.getenv('MEDSEG_MODEL_PATH'), required=not os.getenv('MEDSEG_MODEL_PATH'), help='预训练模型权重文件')
     parser.add_argument('--input_channels', type=int, default=1, help='CT 输入通道数')
-    parser.add_argument('--num_classes', type=int, default=2, help='输出类别数 (背景+肿瘤)')
-    parser.add_argument('--positive_labels', type=int, nargs='+', default=[1], help='视为肿瘤的标签 id')
+    parser.add_argument('--num_classes', type=int, default=2, help='输出类别数 (背景+肝脏)')
+    parser.add_argument('--positive_labels', type=int, nargs='+', default=[1], help='视为肝脏的标签 id')
     parser.add_argument('--image_size', type=int, default=128, help='立方裁剪尺寸 (各轴一致)')
     parser.add_argument('--spacing', type=float, nargs=3, default=[1.0, 1.0, 1.0], help='重采样 spacing，格式: sx sy sz')
     parser.add_argument('--intensity_range', type=float, nargs=2, default=[-200, 400], help='CT 强度裁剪范围 [min, max]')

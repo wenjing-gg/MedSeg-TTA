@@ -80,13 +80,13 @@ def get_dataset_type_from_path(data_path: str) -> str:
 def get_dataset_paths(dataset_type: str,
                       base_dir: Optional[str] = None,
                       subfolder: str = None) -> Tuple[str, str]:
-    if dataset_type != "CT":
+    if dataset_type not in ("CT", "SLIVER07"):
         raise ValueError(f"Unsupported dataset type: {dataset_type}")
     base_dir = base_dir or os.getenv("MEDSEG_DATA_ROOT")
     if not base_dir:
-        raise ValueError("Specify a target directory for CT or provide --base_dir / MEDSEG_DATA_ROOT.")
+        raise ValueError("Specify a target directory for SLIVER07 or provide --base_dir / MEDSEG_DATA_ROOT.")
     if subfolder is None:
-        subfolder = ""
+        subfolder = "SLIVER07"
     root = os.path.join(base_dir, "TTA-3DCT", subfolder)
     return os.path.join(root, "image"), os.path.join(root, "mask")
 
@@ -585,13 +585,13 @@ def train_on_target(args, device, epoch):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="CT foreground evaluation on the target dataset")
+    parser = argparse.ArgumentParser(description="CT foreground evaluation on SLIVER07")
     parser.add_argument("--checkpoint", default=os.getenv("MEDSEG_MODEL_PATH"),
                         required=not os.getenv("MEDSEG_MODEL_PATH"), help="预训练权重路径")
-    parser.add_argument("--dataset", default="CT", help="目标数据集名称")
-    parser.add_argument("--target_dir", help="CT 数据目录，包含 image/ 和 mask/")
+    parser.add_argument("--dataset", default="SLIVER07", help="目标数据集名称")
+    parser.add_argument("--target_dir", help="SLIVER07 数据目录，包含 image/ 和 mask/")
     parser.add_argument("--base_dir", help="数据集集合根目录")
-    parser.add_argument("--subfolder", help="CT 数据子目录，默认 CT")
+    parser.add_argument("--subfolder", help="CT 数据子目录，默认 SLIVER07")
     parser.add_argument('--batch_size',   type=int, default=1)
     parser.add_argument('--num_workers',  type=int, default=2)
     parser.add_argument('--image_size',   type=int, default=128)
@@ -639,7 +639,7 @@ def main():
         args.target_dir = os.getenv("MEDSEG_TARGET_ROOT")
     if not args.target_dir and not (args.image_dir and args.mask_dir):
         if not (args.base_dir or os.getenv("MEDSEG_DATA_ROOT")):
-            parser.error("Specify --target_dir, --image_dir and --mask_dir, or --base_dir for CT.")
+            parser.error("Specify --target_dir, --image_dir and --mask_dir, or --base_dir for SLIVER07.")
         args.image_dir, args.mask_dir = get_dataset_paths(
             args.dataset_type or "CT", args.base_dir, args.subfolder
         )

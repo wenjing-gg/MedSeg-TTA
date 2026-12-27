@@ -309,7 +309,7 @@ def save_report(result_dir, rows, summary, args):
 def main():
     parser = argparse.ArgumentParser(description="UPL-SFDA CT test-time adaptation for 3D segmentation")
     parser.add_argument("--config", type=str, default=str(Path(__file__).resolve().parents[2] / "common" / "legacy" / "config" / "train3d.cfg"))
-    parser.add_argument("--target_dir", type=str, default=os.getenv("MEDSEG_TARGET_ROOT"), help="Directory containing image/ and mask/")
+    parser.add_argument("--target_dir", type=str, default=os.getenv("MEDSEG_TARGET_ROOT"), help='SLIVER07 target with paired image and mask subdirectories')
     parser.add_argument("--image_dir", type=str, default=None)
     parser.add_argument("--mask_dir", type=str, default=None)
     parser.add_argument("--model_path", type=str, default=os.getenv("MEDSEG_MODEL_PATH"), required=not os.getenv("MEDSEG_MODEL_PATH"))

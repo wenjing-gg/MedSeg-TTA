@@ -26,7 +26,7 @@ def get_dataset_type_from_path(data_path: str) -> str:
     return 'CT'
 
 def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None) -> Tuple[str, str]:
-    dataset_mapping = {'CT': 'TTA-3DCT'}
+    dataset_mapping = {'CT': 'TTA-3DCT', 'SLIVER07': 'TTA-3DCT'}
     if dataset_type not in dataset_mapping:
         raise ValueError(f'Unsupported dataset type: {dataset_type}')
     dataset_folder = dataset_mapping[dataset_type]
@@ -35,7 +35,7 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None
         raise ValueError('Provide base_dir or set MEDSEG_DATA_ROOT')
     dataset_path = os.path.join(base_dir, dataset_folder)
     if subfolder is None:
-        subfolder = _auto_select_subfolder(dataset_path, dataset_type)
+        subfolder = 'SLIVER07'
     if subfolder:
         image_dir = os.path.join(dataset_path, subfolder, 'image')
         mask_dir = os.path.join(dataset_path, subfolder, 'mask')
@@ -43,18 +43,6 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None
         image_dir = os.path.join(dataset_path, 'image')
         mask_dir = os.path.join(dataset_path, 'mask')
     return (image_dir, mask_dir)
-
-def _auto_select_subfolder(dataset_path: str, dataset_type: str) -> str:
-    if not os.path.exists(dataset_path):
-        return 'CT_' if dataset_type == 'CT' else ''
-    try:
-        subfolders = [f for f in os.listdir(dataset_path) if os.path.isdir(os.path.join(dataset_path, f))]
-    except PermissionError:
-        return ''
-    if not subfolders:
-        return ''
-    underscore_folders = sorted([f for f in subfolders if f.endswith('_')])
-    return underscore_folders[0] if underscore_folders else sorted(subfolders)[0]
 
 def resolve_dirs(target_dir: Optional[str], image_dir: Optional[str], mask_dir: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
     if image_dir and mask_dir:
@@ -273,7 +261,7 @@ def test_on_target(args, device):
         tumor_idx = 1
         before_vals = {'dice': [], 'hd95': [], 'iou': [], 'pa': [], 'rve': [], 'sen': [], 'ppv': []}
         with torch.no_grad():
-            for imgs, labels, *_ in tqdm(target_test_loader, desc='Baseline 推理（肿瘤）'):
+            for imgs, labels, *_ in tqdm(target_test_loader, desc='Baseline 推理（肝脏）'):
                 imgs = imgs.to(device)
                 labels = labels.to(device)
                 logits = baseline_model(imgs)
@@ -310,7 +298,7 @@ def test_on_target(args, device):
         src_state = snapshot_state_dict(tented_model.model) if args.episodic else None
         after_vals = {'dice': [], 'hd95': [], 'iou': [], 'pa': [], 'rve': [], 'sen': [], 'ppv': []}
         tented_model.train()
-        for bidx, (imgs, labels, *_) in enumerate(tqdm(target_test_loader, desc='TENT 推理+适应（肿瘤）')):
+        for bidx, (imgs, labels, *_) in enumerate(tqdm(target_test_loader, desc='TENT 推理+适应（肝脏）')):
             imgs = imgs.to(device)
             labels = labels.to(device)
             if args.episodic and src_state is not None:
@@ -356,7 +344,7 @@ def test_on_target(args, device):
             a_mean, a_std = (after_mean[key], after_std[key])
             delta = format_delta(a_mean, b_mean, higher_is_better=higher_is_better, decimals=nd)
             return f'{metric_name_cn:<12} Before: {b_mean:.{nd}f} ± {b_std:.{nd_std}f} | After: {a_mean:.{nd}f} ± {a_std:.{nd_std}f} | Δ: {delta}'
-        lines = ['=' * 40, f'测试时间: {timestamp}', '测试配置:', f'- 图像模态: {args.img}', f'- 模型类型: {model_name}', f'- TENT 学习率: {args.lr}', f'- adapt_steps: {args.adapt_steps}', f'- Episodic 模式: {args.episodic}', f'- 冻结BN统计: {args.freeze_bn_stats}', f'- 关闭Dropout: {args.disable_dropout}', f'- 背景通道(bg_channel): {args.bg_channel}', f'- 正类标签(positive_labels): {args.positive_labels}', f'- 是否保存适应后权重: {args.tent_save}', '', '== 指标对比（仅肿瘤）：Before TTA  vs  After TTA  ==']
+        lines = ['=' * 40, f'测试时间: {timestamp}', '测试配置:', f'- 图像模态: {args.img}', f'- 模型类型: {model_name}', f'- TENT 学习率: {args.lr}', f'- adapt_steps: {args.adapt_steps}', f'- Episodic 模式: {args.episodic}', f'- 冻结BN统计: {args.freeze_bn_stats}', f'- 关闭Dropout: {args.disable_dropout}', f'- 背景通道(bg_channel): {args.bg_channel}', f'- 正类标签(positive_labels): {args.positive_labels}', f'- 是否保存适应后权重: {args.tent_save}', '', '== 指标对比（仅肝脏）：Before TTA  vs  After TTA  ==']
         lines.append(line_pair('Dice', 'dice', higher_is_better=True))
         lines.append(line_pair('HD95(mm)', 'hd95', higher_is_better=False, nd=2, nd_std=2))
         lines.append(line_pair('IoU', 'iou', higher_is_better=True))
@@ -383,9 +371,9 @@ def test_on_target(args, device):
         return False
 
 def main():
-    parser = argparse.ArgumentParser(description='Test on target dataset with TENT (tumor-only reporting)')
+    parser = argparse.ArgumentParser(description='Test on target dataset with TENT (liver segmentation)')
     parser.add_argument('--checkpoint', type=str, default=os.getenv('MEDSEG_MODEL_PATH'), required=not os.getenv('MEDSEG_MODEL_PATH'), help='Pretrained checkpoint file')
-    parser.add_argument('--target_dir', type=str, default=os.getenv('MEDSEG_TARGET_ROOT'), help='数据集根目录（包含 image/ 与 mask/ 子目录）')
+    parser.add_argument('--target_dir', type=str, default=os.getenv('MEDSEG_TARGET_ROOT'), help='SLIVER07 target with paired image and mask subdirectories')
     parser.add_argument('--batch_size', type=int, default=2)
     parser.add_argument('--num_workers', type=int, default=2)
     parser.add_argument('--image_size', type=int, default=128)
@@ -403,7 +391,7 @@ def main():
     parser.add_argument('--spacing', type=float, nargs=3, default=(1.0, 1.0, 1.0))
     parser.add_argument('--intensity_range', type=float, nargs=2, default=(-200, 400))
     parser.add_argument('--bg_channel', type=int, default=0, help='模型输出中背景通道索引（用于将输出合并为二类）')
-    parser.add_argument('--positive_labels', type=str, default='1', help="把哪些标签 id 视为肿瘤，逗号分隔。如 '1' 或 '2' 或 '1,2'。若原始标签即 0/1，保持默认即可。")
+    parser.add_argument('--positive_labels', type=str, default='1', help="把哪些标签 id 视为肝脏，逗号分隔。如 '1' 或 '2' 或 '1,2'。若原始标签即 0/1，保持默认即可。")
     parser.add_argument('--image_dir', type=str, default=None)
     parser.add_argument('--mask_dir', type=str, default=None)
     parser.add_argument('--dataset_type', type=str, default=None, help='数据集类型（例如 CT）')

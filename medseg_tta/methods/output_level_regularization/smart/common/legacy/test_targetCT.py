@@ -40,7 +40,7 @@ def get_dataset_paths(dataset_type: str,
     base_dir = base_dir or os.getenv("MEDSEG_DATA_ROOT")
     if not base_dir:
         raise ValueError("Provide a CT data root or set MEDSEG_TARGET_ROOT")
-    root = os.path.join(base_dir, "TTA-3DCT", subfolder or "")
+    root = os.path.join(base_dir, "TTA-3DCT", "SLIVER07" if subfolder is None else subfolder)
     return os.path.join(root, "image"), os.path.join(root, "mask")
 
 
@@ -378,7 +378,7 @@ def main():
     parser.add_argument('--checkpoint', '--model_path', type=str, default=os.getenv("MEDSEG_MODEL_PATH"),
                         help='Pretrained model checkpoint')
     parser.add_argument('--target_dir', type=str, default=os.getenv("MEDSEG_TARGET_ROOT"),
-                        help='CT target root containing image/ and mask/')
+                        help='SLIVER07 target root containing image/ and mask/')
     parser.add_argument('--batch_size',   type=int, default=2)
     parser.add_argument('--num_workers',  type=int, default=2)
     parser.add_argument('--image_size',   type=int, default=256)

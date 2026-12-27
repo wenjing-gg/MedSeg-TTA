@@ -20,6 +20,8 @@ MedSeg-TTA compares 20 test-time adaptation methods on seven medical image segme
 | RFP | Optic structures | RIGA+ (MES) | RIGA+ (MB), Q1 subset |
 | CXR | Lung fields | SZ-CXR | Montgomery |
 
+For CT, use the LiTS source checkpoint and supply SLIVER07 as the target at runtime. Pair each NIfTI volume in `image` with a mask of the same name in `mask`, using 1 for the liver and 0 for background.
+
 ## Methods
 
 The four groups follow the paper and the leaderboard. Each method links to its entry points.
@@ -60,7 +62,7 @@ python -m medseg_tta run-legacy dg_tta two_d/tta2d.py \
   --checkpoint_dir "$MEDSEG_CHECKPOINT_DIR"
 ```
 
-Other entry points use their own arguments and may require additional dependencies. For the optional pretrained ResNet backbones in GraTa and ProSFDA, set `MEDSEG_BACKBONE_PATH` separately from the segmentation checkpoint. Use `python -m medseg_tta show-method` followed by a method name to find its scripts. Obtain images and annotations from the providers listed in [ASSETS.md](ASSETS.md).
+Other entry points use their own arguments and may require additional dependencies. For optional pretrained backbones in GraTa, ProSFDA, PASS and VPTTA, set `MEDSEG_BACKBONE_PATH` separately from the segmentation checkpoint. Use `python -m medseg_tta show-method` followed by a method name to find its scripts. Obtain images and annotations from the providers listed in [ASSETS.md](ASSETS.md).
 
 ## Citation and license
 

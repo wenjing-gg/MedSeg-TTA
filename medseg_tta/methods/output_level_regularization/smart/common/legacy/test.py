@@ -213,7 +213,7 @@ def main():
                         default=os.path.join(os.path.dirname(__file__), "config", "train3d.cfg"))
     parser.add_argument('--checkpoint', '--model_path', default=os.getenv("MEDSEG_MODEL_PATH"))
     parser.add_argument('--target_dir', '--target_root', default=os.getenv("MEDSEG_TARGET_ROOT"),
-                        help='CT target root containing image/ and mask/')
+                        help='SLIVER07 target root containing image/ and mask/')
     parser.add_argument('--image_dir')
     parser.add_argument('--mask_dir')
     parser.add_argument('--output_dir', default=os.getenv("MEDSEG_OUTPUT_DIR"))

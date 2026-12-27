@@ -320,7 +320,7 @@ def build_parser(description: str, dimension: str, modality: str) -> argparse.Ar
     default_classes = 4 if dimension == "three_d" and modality == "mri" else 2
     parser.add_argument("--checkpoint", "--model_path", dest="checkpoint", type=str, default=os.getenv("MEDSEG_MODEL_PATH"))
     ct_volume = dimension == "three_d" and modality == "ct"
-    parser.add_argument("--target_dir", type=str, help="CT root with image/ and mask/" if ct_volume else "Target root")
+    parser.add_argument("--target_dir", type=str, help="SLIVER07 root with image/ and mask/" if ct_volume else "Target root")
     parser.add_argument("--target_root", type=str, default=None)
     parser.add_argument("--source_root", type=str, default=os.getenv("MEDSEG_SOURCE_ROOT"))
     parser.add_argument("--image_dir", type=str, default=None)

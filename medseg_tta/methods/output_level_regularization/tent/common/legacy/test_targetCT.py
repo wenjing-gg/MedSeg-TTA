@@ -22,7 +22,7 @@ def get_dataset_type_from_path(data_path: str) -> str:
     return 'CT'
 
 def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None) -> Tuple[str, str]:
-    dataset_mapping = {'CT': 'TTA-3DCT'}
+    dataset_mapping = {'CT': 'TTA-3DCT', 'SLIVER07': 'TTA-3DCT'}
     if dataset_type not in dataset_mapping:
         raise ValueError(f'Unsupported dataset type: {dataset_type}')
     dataset_folder = dataset_mapping[dataset_type]
@@ -31,7 +31,7 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None
         raise ValueError('Provide base_dir or set MEDSEG_DATA_ROOT')
     dataset_path = os.path.join(base_dir, dataset_folder)
     if subfolder is None:
-        subfolder = _auto_select_subfolder(dataset_path, dataset_type)
+        subfolder = 'SLIVER07'
     if subfolder:
         image_dir = os.path.join(dataset_path, subfolder, 'image')
         mask_dir = os.path.join(dataset_path, subfolder, 'mask')
@@ -39,18 +39,6 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None
         image_dir = os.path.join(dataset_path, 'image')
         mask_dir = os.path.join(dataset_path, 'mask')
     return (image_dir, mask_dir)
-
-def _auto_select_subfolder(dataset_path: str, dataset_type: str) -> str:
-    if not os.path.exists(dataset_path):
-        return 'CT_' if dataset_type == 'CT' else ''
-    try:
-        subfolders = [f for f in os.listdir(dataset_path) if os.path.isdir(os.path.join(dataset_path, f))]
-    except PermissionError:
-        return ''
-    if not subfolders:
-        return ''
-    underscore_folders = sorted([f for f in subfolders if f.endswith('_')])
-    return underscore_folders[0] if underscore_folders else sorted(subfolders)[0]
 
 def resolve_dirs(target_dir: Optional[str], image_dir: Optional[str], mask_dir: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
     if image_dir and mask_dir:
@@ -268,7 +256,7 @@ def test_on_target(args, device):
 def main():
     parser = argparse.ArgumentParser(description='Test on target dataset (test-only)')
     parser.add_argument('--checkpoint', type=str, default=os.getenv('MEDSEG_MODEL_PATH'), required=not os.getenv('MEDSEG_MODEL_PATH'), help='Pretrained checkpoint file')
-    parser.add_argument('--target_dir', type=str, default=os.getenv('MEDSEG_TARGET_ROOT'), help='数据集根目录（包含 image/ 与 mask/ 子目录）')
+    parser.add_argument('--target_dir', type=str, default=os.getenv('MEDSEG_TARGET_ROOT'), help='SLIVER07 target with paired image and mask subdirectories')
     parser.add_argument('--batch_size', type=int, default=2)
     parser.add_argument('--num_workers', type=int, default=2)
     parser.add_argument('--image_size', type=int, default=256)

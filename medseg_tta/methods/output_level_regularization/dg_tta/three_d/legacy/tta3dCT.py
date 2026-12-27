@@ -17,18 +17,6 @@ from nnunet import PlainConvUNet
 from metrics import cal_dice, cal_hd95, IoU, PA, cal_RVE, cal_sensitivity, cal_ppv
 from augmentation_utils import get_disp_field, get_rand_affine
 
-def _auto_select_subfolder(dataset_path: str, dataset_type: str) -> str:
-    if not os.path.exists(dataset_path):
-        return 'CT_' if dataset_type == 'CT' else ''
-    try:
-        subs = [f for f in os.listdir(dataset_path) if os.path.isdir(os.path.join(dataset_path, f))]
-    except PermissionError:
-        return ''
-    if not subs:
-        return ''
-    underscore_folders = sorted([f for f in subs if f.endswith('_')])
-    return underscore_folders[0] if underscore_folders else sorted(subs)[0]
-
 def get_dataset_type_from_path(data_path: str) -> str:
     data_path = data_path.replace('\\', '/').lower()
     if 'tta-3dct' in data_path or 'tta-ct' in data_path or 'ct' in data_path:
@@ -36,7 +24,7 @@ def get_dataset_type_from_path(data_path: str) -> str:
     return 'CT'
 
 def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None) -> Tuple[str, str]:
-    dataset_mapping = {'CT': 'TTA-3DCT'}
+    dataset_mapping = {'CT': 'TTA-3DCT', 'SLIVER07': 'TTA-3DCT'}
     if dataset_type not in dataset_mapping:
         raise ValueError(f'Unsupported dataset type: {dataset_type}')
     dataset_folder = dataset_mapping[dataset_type]
@@ -45,7 +33,7 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None
         raise ValueError('Provide base_dir or set MEDSEG_DATA_ROOT')
     dataset_path = os.path.join(base_dir, dataset_folder)
     if subfolder is None:
-        subfolder = _auto_select_subfolder(dataset_path, dataset_type)
+        subfolder = 'SLIVER07'
     if subfolder:
         image_dir = os.path.join(dataset_path, subfolder, 'image')
         mask_dir = os.path.join(dataset_path, subfolder, 'mask')
@@ -365,7 +353,7 @@ def test_on_target(args, device):
         return False
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='CT 模态的一致性 TTA（保持算法主题逻辑不变）')
-    parser.add_argument('--target_root', type=str, default=os.getenv('MEDSEG_TARGET_ROOT'), help='目标数据集根目录（包含 image/ 与 mask/ 子目录）')
+    parser.add_argument('--target_root', type=str, default=os.getenv('MEDSEG_TARGET_ROOT'), help='SLIVER07 target with paired image and mask subdirectories')
     parser.add_argument('--image_dir', type=str, default=None, help='可显式指定图像目录')
     parser.add_argument('--mask_dir', type=str, default=None, help='可显式指定标注目录')
     parser.add_argument('--checkpoint_dir', type=str, default=os.getenv('MEDSEG_CHECKPOINT_DIR'), required=not os.getenv('MEDSEG_CHECKPOINT_DIR'), help='Directory for checkpoints and reports')
@@ -382,7 +370,7 @@ if __name__ == '__main__':
     parser.add_argument('--spacing', type=float, nargs=3, default=(1.0, 1.0, 1.0))
     parser.add_argument('--intensity_range', type=float, nargs=2, default=(-200, 400))
     parser.add_argument('--bg_channel', type=int, default=0, help='背景通道索引（并到二类时使用）')
-    parser.add_argument('--positive_labels', type=str, default='1', help="哪些标签 id 视作肿瘤（前景），逗号分隔，如 '1' 或 '1,2'")
+    parser.add_argument('--positive_labels', type=str, default='1', help="哪些标签 id 视作肝脏（前景），逗号分隔，如 '1' 或 '1,2'")
     args = parser.parse_args()
     if args.model_path == 'default':
         args.model_path = os.getenv('MEDSEG_MODEL_PATH')

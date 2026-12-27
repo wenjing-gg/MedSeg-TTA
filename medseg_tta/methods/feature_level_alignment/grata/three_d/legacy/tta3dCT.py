@@ -151,7 +151,7 @@ def test_once(args, dev):
     print(f'\n✅ 已保存结果: {os.path.basename(out_path)}')
 if __name__ == '__main__':
     pa = argparse.ArgumentParser('GraTa-CT Test-time Adaptation')
-    pa.add_argument('--target_root', default=os.getenv('MEDSEG_TARGET_ROOT'), help='目标数据集根目录 (MEDSEG_TARGET_ROOT)')
+    pa.add_argument('--target_root', default=os.getenv('MEDSEG_TARGET_ROOT'), help='SLIVER07 target with paired image and mask subdirectories')
     pa.add_argument('--checkpoint_dir', default=os.getenv('MEDSEG_CHECKPOINT_DIR') or os.getenv('MEDSEG_OUTPUT_DIR'), help='结果输出目录 (MEDSEG_CHECKPOINT_DIR)')
     pa.add_argument('--model_type', choices=['nnunet', 'unet3d'], default='unet3d')
     pa.add_argument('--model_path', default=os.getenv('MEDSEG_MODEL_PATH'), help='预训练权重文件 (MEDSEG_MODEL_PATH)')

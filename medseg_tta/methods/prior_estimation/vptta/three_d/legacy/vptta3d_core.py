@@ -40,13 +40,13 @@ def get_dataset_paths(
     base_dir: Optional[str] = None,
     subfolder: Optional[str] = None,
 ) -> tuple[str, str]:
-    if dataset_type != "CT":
+    if dataset_type not in ("CT", "SLIVER07"):
         raise ValueError(f"Unsupported dataset type: {dataset_type}")
     base_dir = base_dir or os.getenv("MEDSEG_DATA_ROOT")
     if not base_dir:
-        raise ValueError("Specify a target directory for CT or provide --base_dir / MEDSEG_DATA_ROOT.")
+        raise ValueError("Specify a target directory for SLIVER07 or provide --base_dir / MEDSEG_DATA_ROOT.")
     if subfolder is None:
-        subfolder = ""
+        subfolder = "SLIVER07"
     root = os.path.join(base_dir, "TTA-3DCT", subfolder)
     return os.path.join(root, "image"), os.path.join(root, "mask")
 
@@ -615,14 +615,14 @@ def build_parser(description: str, modality: str) -> argparse.ArgumentParser:
     default_classes = 4 if modality == "mri" else 2
     parser.add_argument("--checkpoint", default=os.getenv("MEDSEG_MODEL_PATH"),
                         required=not os.getenv("MEDSEG_MODEL_PATH"), help="shared initialized source checkpoint")
-    parser.add_argument("--target_dir", help="target root; for CT use a dataset with image/ and mask/")
+    parser.add_argument("--target_dir", help="target root; for CT use SLIVER07 with image/ and mask/")
     parser.add_argument("--target_root", type=str, default=None, help="BraTS-style target root used by SaTTCA/TENT MRI loaders")
     parser.add_argument("--source_root", type=str, default=None, help="kept for SaTTCA/TENT CLI compatibility")
     parser.add_argument("--image_dir", type=str, default=None)
     parser.add_argument("--mask_dir", type=str, default=None)
     parser.add_argument("--dataset_type", type=str, default="CT")
     parser.add_argument("--base_dir", help="dataset collection root (or MEDSEG_DATA_ROOT)")
-    parser.add_argument("--subfolder", help="CT subfolder")
+    parser.add_argument("--subfolder", help="CT subfolder (default: SLIVER07)")
     parser.add_argument("--img", type=str, default="all" if modality == "mri" else "ct", choices=["all", "t1c", "t1n", "t2w", "t2f", "ct"])
     parser.add_argument("--brats_layout", action=argparse.BooleanOptionalAction, default=modality == "mri")
     parser.add_argument("--output_dir", default=os.getenv("MEDSEG_OUTPUT_DIR"),

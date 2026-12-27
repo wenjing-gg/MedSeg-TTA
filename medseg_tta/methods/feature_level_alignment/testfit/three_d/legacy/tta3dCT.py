@@ -30,7 +30,7 @@ def get_dataset_type_from_path(data_path: str) -> str:
     return 'CT'
 
 def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: Optional[str]=None) -> Tuple[str, str]:
-    dataset_mapping = {'CT': 'TTA-3DCT'}
+    dataset_mapping = {'CT': 'TTA-3DCT', 'SLIVER07': 'TTA-3DCT'}
     if dataset_type not in dataset_mapping:
         raise ValueError(f'Unsupported dataset type: {dataset_type}')
     dataset_folder = dataset_mapping[dataset_type]
@@ -38,6 +38,8 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: Optional
     if not base_dir:
         raise ValueError('Provide base_dir or set MEDSEG_DATA_ROOT.')
     dataset_path = os.path.join(base_dir, dataset_folder)
+    if subfolder is None:
+        subfolder = 'SLIVER07'
     if subfolder:
         image_dir = os.path.join(dataset_path, subfolder, 'image')
         mask_dir = os.path.join(dataset_path, subfolder, 'mask')
@@ -396,7 +398,7 @@ def test_on_target(args, device):
         return False
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='CT 测试时域自适应（TestFit：滑动窗口+窗口级自适应）')
-    parser.add_argument('--target_root', default=os.getenv('MEDSEG_TARGET_ROOT'), help='目标数据集根目录 (MEDSEG_TARGET_ROOT)')
+    parser.add_argument('--target_root', default=os.getenv('MEDSEG_TARGET_ROOT'), help='SLIVER07 target with paired image and mask subdirectories')
     parser.add_argument('--image_dir', type=str, default=None, help='可显式指定图像目录')
     parser.add_argument('--mask_dir', type=str, default=None, help='可显式指定标注目录')
     parser.add_argument('--checkpoint_dir', default=os.getenv('MEDSEG_CHECKPOINT_DIR') or os.getenv('MEDSEG_OUTPUT_DIR'), help='结果输出目录 (MEDSEG_CHECKPOINT_DIR)')
@@ -413,7 +415,7 @@ if __name__ == '__main__':
     parser.add_argument('--spacing', type=float, nargs=3, default=(1.0, 1.0, 1.0))
     parser.add_argument('--intensity_range', type=float, nargs=2, default=(-200, 400))
     parser.add_argument('--bg_channel', type=int, default=0, help='背景通道索引（并到二类时使用）')
-    parser.add_argument('--positive_labels', type=str, default='1', help="哪些标签 id 视作肿瘤（前景），逗号分隔，如 '1' 或 '1,2'")
+    parser.add_argument('--positive_labels', type=str, default='1', help="哪些标签 id 视作肝脏（前景），逗号分隔，如 '1' 或 '1,2'")
     args = parser.parse_args()
     if not args.checkpoint_dir:
         parser.error('Provide --checkpoint_dir or set MEDSEG_CHECKPOINT_DIR.')

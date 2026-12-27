@@ -23,7 +23,7 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None
         raise ValueError('Provide base_dir or set MEDSEG_DATA_ROOT')
     dataset_path = os.path.join(base_dir, dataset_folder)
     if subfolder is None:
-        subfolder = _auto_select_subfolder(dataset_path, dataset_type)
+        subfolder = 'LiTS'
     if subfolder:
         image_dir = os.path.join(dataset_path, subfolder, 'image')
         mask_dir = os.path.join(dataset_path, subfolder, 'mask')
@@ -31,18 +31,6 @@ def get_dataset_paths(dataset_type: str, base_dir: str=None, subfolder: str=None
         image_dir = os.path.join(dataset_path, 'image')
         mask_dir = os.path.join(dataset_path, 'mask')
     return (image_dir, mask_dir)
-
-def _auto_select_subfolder(dataset_path: str, dataset_type: str) -> str:
-    if not os.path.exists(dataset_path):
-        return 'CT_' if dataset_type == 'CT' else ''
-    try:
-        subfolders = [f for f in os.listdir(dataset_path) if os.path.isdir(os.path.join(dataset_path, f))]
-    except PermissionError:
-        return ''
-    if not subfolders:
-        return ''
-    underscore_folders = sorted([f for f in subfolders if f.endswith('_')])
-    return underscore_folders[0] if underscore_folders else sorted(subfolders)[0]
 
 class CTDataset3D(Dataset):
 

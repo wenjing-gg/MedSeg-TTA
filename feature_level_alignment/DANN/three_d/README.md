@@ -2,7 +2,7 @@
 
 ## CT
 
-Use LiTS as the source and supply the CT target at runtime with a one-channel two-class UNet3d. Put NIfTI files under `image/`. Evaluation reads matching filenames under `mask/` with liver label 1. Volumes are oriented to RAS, resampled to 1 mm, clipped to [-200, 400] HU, scaled to [0, 1], foreground cropped, resized to 128³ and normalized over nonzero voxels. Surface HD95 is measured in resized voxels.
+Use LiTS as the source and SLIVER07 as the CT target with a one-channel two-class UNet3d. Put NIfTI files under `image/`. Evaluation reads matching filenames under `mask/` with liver label 1. Volumes are oriented to RAS, resampled to 1 mm, clipped to [-200, 400] HU, scaled to [0, 1], foreground cropped, resized to 128³ and normalized over nonzero voxels. Surface HD95 is measured in resized voxels.
 
 Source preparation saves pooled encoder means and standard deviations. Target adaptation combines Gaussian replay, gradient reversal and mirror consistency. Only the last two encoder levels and the domain classifier are updated. The former scripts at this path have new arguments.
 

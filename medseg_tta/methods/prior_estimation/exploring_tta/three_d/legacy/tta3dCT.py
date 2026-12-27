@@ -9,23 +9,12 @@ from nnunet import PlainConvUNet
 from metrics import cal_dice, cal_hd95, IoU, PA, cal_RVE, cal_sensitivity, cal_ppv
 from test_time_adaptation import adaptation_base, tent, hist_matching, entropy_KL, filter_inspect_utils
 
-def _auto_subfolder(path: str, dtype: str) -> str:
-    if not os.path.exists(path):
-        return ''
-    subs = [f for f in os.listdir(path) if os.path.isdir(os.path.join(path, f))]
-    if not subs:
-        return ''
-    cand = sorted([s for s in subs if s.endswith('_')])
-    return cand[0] if cand else sorted(subs)[0]
-
 def get_dataset_paths(dtype: str, base: str) -> Tuple[str, str]:
     mapping = {'CT': 'TTA-3DCT'}
     folder = mapping.get(dtype, 'TTA-3DCT')
     root = os.path.join(base, folder)
-    sub = _auto_subfolder(root, dtype)
-    if sub:
-        return (os.path.join(root, sub, 'image'), os.path.join(root, sub, 'mask'))
-    return (os.path.join(root, 'image'), os.path.join(root, 'mask'))
+    target = os.path.join(root, 'SLIVER07')
+    return (os.path.join(target, 'image'), os.path.join(target, 'mask'))
 
 def resolve_dirs(tar, img, msk):
     if img and msk:
@@ -162,7 +151,7 @@ def test_on_target(a, dev):
     return True
 if __name__ == '__main__':
     pa = argparse.ArgumentParser('CT-TTA with Entropy+KL default & mean±std')
-    pa.add_argument('--target_root', default=os.getenv('MEDSEG_TARGET_ROOT'), required=not os.getenv('MEDSEG_TARGET_ROOT'))
+    pa.add_argument('--target_root', default=os.getenv('MEDSEG_TARGET_ROOT'), required=not os.getenv('MEDSEG_TARGET_ROOT'), help='SLIVER07 target with paired image and mask subdirectories')
     pa.add_argument('--model_type', choices=['nnunet', 'unet3d'], default='unet3d')
     pa.add_argument('--model_path', default=os.getenv('MEDSEG_MODEL_PATH'), required=not os.getenv('MEDSEG_MODEL_PATH'), help='预训练模型权重文件')
     pa.add_argument('--tta_method', default='tent', choices=['none', 'baseline', 'tent', 'entropy_kl', 'hist_matching', 'filter_inspect'])
