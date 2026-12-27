@@ -113,9 +113,9 @@ def process_dataset(image_dir, mask_dir, output_dir, patch_size=256, stride=None
     with open(report_path, 'w') as f:
         f.write(f'PATH数据集预处理报告\n')
         f.write(f'================\n')
-        f.write(f'输入图像目录: {os.path.basename(image_dir)}\n')
-        f.write(f'输入掩码目录: {os.path.basename(mask_dir)}\n')
-        f.write(f'输出目录: {os.path.basename(output_dir)}\n')
+        f.write('输入图像目录: <images>\n')
+        f.write('输入掩码目录: <masks>\n')
+        f.write('输出目录: <output>\n')
         f.write(f'Patch尺寸: {patch_size}×{patch_size}\n')
         f.write(f'滑动步长: {stride}\n')
         f.write(f'最小前景比例: {min_foreground_ratio}\n')
@@ -140,10 +140,10 @@ def main():
     parser.add_argument('--include_background', action='store_true', help='包含纯背景patch')
     args = parser.parse_args()
     if not os.path.exists(args.image_dir):
-        print(f'错误: 图像目录不存在: {os.path.basename(args.image_dir)}')
+        print('错误: 图像目录不存在: <images>')
         return
     if not os.path.exists(args.mask_dir):
-        print(f'错误: 掩码目录不存在: {os.path.basename(args.mask_dir)}')
+        print('错误: 掩码目录不存在: <masks>')
         return
     process_dataset(image_dir=args.image_dir, mask_dir=args.mask_dir, output_dir=args.output_dir, patch_size=args.patch_size, stride=args.stride, min_foreground_ratio=args.min_foreground_ratio, include_background_patches=args.include_background)
 if __name__ == '__main__':

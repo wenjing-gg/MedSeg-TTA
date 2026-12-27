@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import os
 import math
 import datetime
@@ -310,7 +311,7 @@ def train(args):
             best_dice = test_dice
             best_epoch = epoch + 1
             patience_counter = 0
-            torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'optimizer_state_dict': optimizer.state_dict(), 'best_dice': best_dice, 'test_loss': test_loss, 'test_metrics': test_metrics, 'train_metrics': train_metrics, 'args': {k: v for k, v in vars(args).items() if not k.endswith(('_dir', '_path', '_root', 'subfolder'))}}, best_model_path)
+            torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'optimizer_state_dict': optimizer.state_dict(), 'best_dice': best_dice, 'test_loss': test_loss, 'test_metrics': test_metrics, 'train_metrics': train_metrics, 'args': public_options(vars(args))}, best_model_path)
             log_content = f'[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]\n'
             log_content += f'New Best Model - Epoch {epoch + 1}\n'
             log_content += f'Dataset: {dataset_type}\n'

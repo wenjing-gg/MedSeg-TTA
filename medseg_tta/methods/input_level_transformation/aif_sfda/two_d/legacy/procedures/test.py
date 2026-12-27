@@ -16,8 +16,6 @@ if __name__ == '__main__':
     preprocedure(opt)
     test_options.print_options(opt)
 
-    logger.info('Current testing name: ' + opt.name)
-    logger.info('Current testing secondary name: ' + opt.secondary_dirname)
 
     model = create_model(opt)
     model.setup()
@@ -53,7 +51,7 @@ if __name__ == '__main__':
 
             img_path = model.get_image_paths()
             if j % 5 == 0:
-                logger.info('processing (%04d)-th image... %s' % (j, img_path))
+                logger.info('processing (%04d)-th image...' % j)
 
             for keys, image in visuals.items():
                 image_numpy = utils.tensor2im(image)

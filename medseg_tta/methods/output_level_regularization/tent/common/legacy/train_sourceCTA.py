@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import os
 import math
 import datetime
@@ -267,7 +268,7 @@ def train_3d(args):
             best_dice = cur_dice
             best_epoch = epoch + 1
             patience_counter = 0
-            torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'optimizer_state_dict': optimizer.state_dict(), 'best_dice': best_dice, 'val_loss': val_loss, 'val_metrics': val_metrics, 'train_metrics': train_metrics, 'args': {k: v for k, v in vars(args).items() if not k.endswith(('_dir', '_root', '_path'))}}, best_model_path)
+            torch.save({'epoch': epoch, 'model_state_dict': model.state_dict(), 'optimizer_state_dict': optimizer.state_dict(), 'best_dice': best_dice, 'val_loss': val_loss, 'val_metrics': val_metrics, 'train_metrics': train_metrics, 'args': public_options(vars(args))}, best_model_path)
             log_content = f'[{datetime.datetime.now():%Y-%m-%d %H:%M:%S}]\nNew Best Model - Epoch {epoch + 1}\nDataset: CTA\nVal Loss: {val_loss:.4f}\nTrue Lumen (TL):\n  Dice: {val_metrics['dice_TL']:.4f}\n  IoU:  {val_metrics['iou_TL']:.4f}\n  Sens: {val_metrics['sensitivity_TL']:.4f}\n  PPV:  {val_metrics['ppv_TL']:.4f}\n  HD95: {val_metrics['hd95_TL']:.2f} mm\nFalse Lumen (FL):\n  Dice: {val_metrics['dice_FL']:.4f}\n  IoU:  {val_metrics['iou_FL']:.4f}\n  Sens: {val_metrics['sensitivity_FL']:.4f}\n  PPV:  {val_metrics['ppv_FL']:.4f}\n  HD95: {val_metrics['hd95_FL']:.2f} mm\nAvg Dice: {best_dice:.4f}\n{'-' * 50}\n'
             with open(os.path.join(args.checkpoint_dir, 'training_log_CTA.txt'), 'a') as f:
                 f.write(log_content)
@@ -287,9 +288,9 @@ def train_3d(args):
         with open(os.path.join(args.checkpoint_dir, 'training_log_CTA.txt'), 'a') as f:
             f.write(final_log)
         print('\nEvaluation completed.')
-        print(f'Best model: {os.path.basename(best_model_path)}')
+        print('Best model: <checkpoint>')
     else:
-        print(f'Warning: Best model file not found: {os.path.basename(best_model_path)}')
+        print('Warning: Best model file not found: <checkpoint>')
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser(description='3D CTA Segmentation (3 classes: BG/TL/FL)')

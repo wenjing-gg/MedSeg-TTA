@@ -36,6 +36,14 @@ Original medical images and annotations are **not redistributed** in this reposi
 | CRAG | Dataset | Pathology source domain | CRAG dataset authors / official repository | `graham2019mild` | Dataset/repository-specific terms | Not redistributed; official link only | Used for colorectal gland/tissue segmentation source domain |
 | GlaS | Dataset | Pathology target domain | GlaS challenge organizers | `SIRINUKUNWATTANA2017489` | Challenge/dataset-specific terms | Not redistributed; official link only | Used as external pathology target domain |
 
+### Local paths and adaptation inputs
+
+Keep checkpoint, dataset and output locations in the local environment or pass them as command-line arguments. The scripts read environment variables from the running process. They do not automatically load a `.env` file. Redacted run summaries cannot be used to restore local paths. Keep a private record of the checkpoint version and case list for reproducibility.
+
+The UDA-MIMA 2D and CT runners also require `MEDSEG_SOURCE_ROOT` or `--source_dir`. Both loaders expect `image/` and `mask/` subdirectories. The CT benchmark uses LiTS as source and SLIVER07 as target. Frequency-domain augmentation uses source images during adaptation, so this implementation requires source access and should be reported separately from strictly source-free methods.
+
+Review artifacts before sharing them. Per-case tables and predictions can contain case identifiers. Local restart configurations, third-party logs and older outputs may contain private paths.
+
 ---
 
 ## Third-party method code

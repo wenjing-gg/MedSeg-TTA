@@ -119,5 +119,5 @@ if __name__ == '__main__':
     output_dir = Path(os.environ["MEDSEG_OUTPUT_DIR"])
     output_dir.mkdir(parents=True, exist_ok=True)
     with (output_dir / 'path_imgs_2.txt').open('w') as f:
-        f.write('\n'.join(path))
+        f.write('\n'.join(os.path.relpath(item, data_dir) for item in path))
         f.flush()

@@ -52,7 +52,7 @@ class Offline_Adapter(BaseAdapter):
     def init_from_source_model(self):
         print('init from source model')
         args = self.args
-        print('pretrained_model:', args.pretrained_model)
+        print('Pretrained model configured:', bool(args.pretrained_model))
         assert isfile(args.pretrained_model), 'missing model checkpoint!'
         self.pretrained_params = torch.load(args.pretrained_model)
         if self.args.arch == 'unet_2d':  

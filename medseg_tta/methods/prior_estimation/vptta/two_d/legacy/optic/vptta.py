@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import os
 import torch
 import numpy as np
@@ -77,7 +78,7 @@ class VPTTA:
         self.neighbor = config.neighbor
         self.memory_bank = Memory(size=config.memory_size, dimension=self.prompt.data_prompt.numel())
 
-        for arg, value in vars(config).items():
+        for arg, value in public_options(vars(config)).items():
             print(f"{arg}: {value}")
         self.print_prompt()
         print('***' * 20)

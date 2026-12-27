@@ -73,7 +73,7 @@ class BaseModel(ABC):
 
     def load_networks(self, load_filename_list):
         for load_filename, model_name in zip(load_filename_list, self.model_names):
-            logger.debug('loading the model %s from %s' % (model_name, load_filename))
+            logger.debug('loading the model %s' % model_name)
             net = getattr(self, model_name)
             if isinstance(net, torch.nn.DataParallel):
                 net = net.module

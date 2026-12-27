@@ -5,8 +5,8 @@ from pathlib import Path
 
 def analyze_dataset(image_dir, mask_dir):
     print(f'分析数据集:')
-    print(f'图像目录: {os.path.basename(image_dir)}')
-    print(f'掩码目录: {os.path.basename(mask_dir)}')
+    print('图像目录: <images>')
+    print('掩码目录: <masks>')
     print('-' * 60)
     supported_formats = ['.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff']
     image_files = []
@@ -63,10 +63,10 @@ def main():
     image_dir = os.path.join(root, 'image')
     mask_dir = os.path.join(root, 'mask')
     if not os.path.exists(image_dir):
-        print(f'错误: 图像目录不存在: {os.path.basename(image_dir)}')
+        print('错误: 图像目录不存在: <images>')
         return
     if not os.path.exists(mask_dir):
-        print(f'错误: 掩码目录不存在: {os.path.basename(mask_dir)}')
+        print('错误: 掩码目录不存在: <masks>')
         return
     analyze_dataset(image_dir, mask_dir)
 if __name__ == '__main__':

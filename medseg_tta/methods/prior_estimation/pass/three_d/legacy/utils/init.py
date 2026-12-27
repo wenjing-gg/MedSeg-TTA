@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import os.path
 import os
 import time
@@ -24,7 +25,7 @@ class Recorder:
         if flag == 'train':
             self.save_dir = log_folder + '/'+ config.method_tag +'/{}'.format(time.strftime('%Y%m%d-%H%M%S'))
             self.logger = get_logger(self.save_dir)
-            print('RUNDIR: {}'.format(self.save_dir))
+            print('Run directory configured')
             self.logger.info('{}-Train'.format(self.config.model))
             
             self.tensorboard_folder = os.path.join(self.save_dir, 'logs')
@@ -35,12 +36,12 @@ class Recorder:
         else:
             self.save_dir = log_folder + '/'+ config.method_tag +'/infer_results'
             self.logger = get_logger(self.save_dir)
-            print('RUNDIR: {}'.format(self.save_dir))
+            print('Run directory configured')
             self.visualization_folder =  os.path.join(self.save_dir, 'visualization')
             self.metrics_folder =  os.path.join(self.save_dir, 'metrics')
             [os.makedirs(str(i), exist_ok=True) for i in [self.visualization_folder, self.metrics_folder]]
 
-        setting = {k: v for k, v in self.config._get_kwargs()}
+        setting = public_options(vars(self.config))
         self.logger.info(setting)
 
     def logger_shutdown(self):
@@ -98,7 +99,7 @@ def init_random_and_cudnn(gpu_ids, bentchmark, manualseed=100):
 def create_exp_dir(path, desc='Experiment dir: {}'):
     if not os.path.exists(path):
         os.makedirs(path)
-    print(desc.format(path))
+    print(desc.format('[redacted]'))
 
 
 def get_logger(log_dir):

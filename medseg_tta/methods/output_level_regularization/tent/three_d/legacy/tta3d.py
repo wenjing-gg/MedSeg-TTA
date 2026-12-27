@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 import torch.optim as optim
 from tqdm import tqdm
@@ -34,9 +34,9 @@ def test_on_target(args, device):
             model = UNet3d().to(device)
             print(f'已选择 UNet3d 模型架构')
         best_model_path = args.model_path
-        print(f'加载模型权重: {os.path.basename(best_model_path)}')
+        print('加载模型权重: <checkpoint>')
         if not os.path.exists(best_model_path):
-            raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(best_model_path)}')
+            raise FileNotFoundError('未找到预训练权重: <checkpoint>')
         model.load_state_dict(torch.load(best_model_path, map_location=device))
         for param in model.parameters():
             param.data = param.data.to(device)
@@ -91,11 +91,10 @@ def test_on_target(args, device):
         ppv_mean = [np.mean(vals) for vals in all_ppv]
         ppv_std = [np.std(vals) for vals in all_ppv]
         timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        model_filename = os.path.basename(best_model_path)
-        model_name = os.path.splitext(model_filename)[0]
+        model_name = args.model_type
         adapted_model_path = os.path.join(weights_dir, f'{model_name}_{args.img}_tta_adapted_{timestamp}.pth')
         torch.save(tented_model.model.state_dict(), adapted_model_path)
-        print(f'✅ 已保存测试适应后的模型权重: {os.path.basename(adapted_model_path)}')
+        print('✅ 已保存测试适应后的模型权重: <adapted checkpoint>')
         report = f'\n{'=' * 40}\n测试时间: {timestamp}\n测试配置:\n- 图像模态: {args.img}\n- 模型类型: {args.model_type}\n\n性能指标 (格式: 均值±标准差):\nDice:\n  ET: {dice_mean[0]:.4f}±{dice_std[0]:.4f}\n  TC: {dice_mean[1]:.4f}±{dice_std[1]:.4f}\n  WT: {dice_mean[2]:.4f}±{dice_std[2]:.4f}\nHD95(mm):\n  ET: {hd95_mean[0]:.2f}±{hd95_std[0]:.2f}\n  TC: {hd95_mean[1]:.2f}±{hd95_std[1]:.2f}\n  WT: {hd95_mean[2]:.2f}±{hd95_std[2]:.2f}\nIoU:\n  ET: {IoU_mean[0]:.4f}±{IoU_std[0]:.4f}\n  TC: {IoU_mean[1]:.4f}±{IoU_std[1]:.4f}\n  WT: {IoU_mean[2]:.4f}±{IoU_std[2]:.4f}\nPA:\n  ET: {pa_mean[0]:.4f}±{pa_std[0]:.4f}\n  TC: {pa_mean[1]:.4f}±{pa_std[1]:.4f}\n  WT: {pa_mean[2]:.4f}±{pa_std[2]:.4f}\nRVE:\n  ET: {RVE_mean[0]:.4f}±{RVE_std[0]:.4f}\n  TC: {RVE_mean[1]:.4f}±{RVE_std[1]:.4f}\n  WT: {RVE_mean[2]:.4f}±{RVE_std[2]:.4f}\nSensitivity:\n  ET: {sensitivity_mean[0]:.4f}±{sensitivity_std[0]:.4f}\n  TC: {sensitivity_mean[1]:.4f}±{sensitivity_std[1]:.4f}\n  WT: {sensitivity_mean[2]:.4f}±{sensitivity_std[2]:.4f}\nPPV:\n  ET: {ppv_mean[0]:.4f}±{ppv_std[0]:.4f}\n  TC: {ppv_mean[1]:.4f}±{ppv_std[1]:.4f}\n  WT: {ppv_mean[2]:.4f}±{ppv_std[2]:.4f}\n{'=' * 40}\n'
         result_file = os.path.join(result_dir, f'{model_name}_{args.img}_{timestamp}.txt')
         with open(result_file, 'w') as f:
@@ -104,7 +103,7 @@ def test_on_target(args, device):
         return True
     except Exception as e:
         error_timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {str(e)}\n追踪信息:\n{traceback.format_exc()}'
+        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {type(e).__name__}\n追踪信息:\n{public_traceback(e)}'
         print(error_msg)
         error_log = os.path.join(result_dir, 'test_errors.log')
         with open(error_log, 'a') as f:
@@ -130,7 +129,7 @@ if __name__ == '__main__':
     device = torch.device(f'cuda:{args.gpu}' if torch.cuda.is_available() else 'cpu')
     print(f'🖥️  使用设备: {device}')
     print(f'📋 使用模型: {args.model_type}')
-    print(f'📦 模型权重路径: {os.path.basename(args.model_path)}')
+    print('📦 模型权重路径: <checkpoint>')
     success_count = 0
     start_time = datetime.datetime.now()
     for idx, modality in enumerate(args.img, 1):
@@ -143,7 +142,7 @@ if __name__ == '__main__':
     summary = f'\n{'=' * 40}\n测试总结:\n- 开始时间: {start_time.strftime('%Y-%m-%d %H:%M:%S')}\n- 总耗时: {total_time}\n- 模型类型: {args.model_type}\n- 成功测试: {success_count}/{len(args.img)}\n- 失败测试: {len(args.img) - success_count}\n{'=' * 40}\n'
     print(summary)
     result_dir = os.path.join(args.checkpoint_dir, 'tta_results')
-    model_name = os.path.basename(args.model_path).split('.')[0]
+    model_name = args.model_type
     summary_file = os.path.join(result_dir, f'{model_name}_summary_{start_time.strftime('%Y%m%d_%H%M%S')}.txt')
     with open(summary_file, 'w') as f:
         f.write(summary)

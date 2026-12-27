@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os, datetime, traceback, pickle, time
 from typing import Dict, List, Tuple, Any
@@ -247,5 +248,5 @@ if __name__ == '__main__':
         test_on_target_sfda_fsm(args, device)
     except Exception as e:
         err_time = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        print('🔥 运行失败:', str(e))
-        traceback.print_exc()
+        print('🔥 运行失败:', type(e).__name__)
+        print(public_traceback(e))

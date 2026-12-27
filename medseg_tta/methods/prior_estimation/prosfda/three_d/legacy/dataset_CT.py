@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import torch
 import numpy as np
@@ -119,7 +120,7 @@ class CTDataset3D(Dataset):
         try:
             data_dict = self.transforms(data_dict)
         except Exception as e:
-            print(f'Error applying transforms to {data_dict['image_name']}: {e}')
+            print(f'Error applying transforms to {data_dict['image_name']}: {type(e).__name__}')
             raise e
         if isinstance(data_dict, list):
             data_dict = data_dict[0]
@@ -250,9 +251,8 @@ def main():
             print('❌ Base path does not exist')
             print('Please check if the dataset path is correct.')
     except Exception as e:
-        print(f'❌ Error during {TEST_DATASET} dataset testing: {e}')
-        import traceback
-        traceback.print_exc()
+        print(f'❌ Error during {TEST_DATASET} dataset testing: {type(e).__name__}')
+        print(public_traceback(e))
     print('\nTest completed!')
 if __name__ == '__main__':
     main()

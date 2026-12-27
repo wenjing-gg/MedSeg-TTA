@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 import torch.optim as optim
 from tqdm import tqdm
@@ -112,9 +112,9 @@ def test_on_target(args, device):
     try:
         model = get_model(args.model_type, device)
         model_path = args.model_path
-        print(f'📦 加载模型权重: {os.path.basename(model_path)}')
+        print('📦 加载模型权重: <checkpoint>')
         if not os.path.exists(model_path):
-            raise FileNotFoundError(f'未找到模型权重文件: {os.path.basename(model_path)}')
+            raise FileNotFoundError('未找到模型权重文件: <checkpoint>')
         model.load_state_dict(torch.load(model_path, map_location=device))
         for param in model.parameters():
             if param.device != device:
@@ -185,7 +185,7 @@ def test_on_target(args, device):
         filename = f'{args.model_type}_dgtta_{timestamp}.pth'
         save_path = os.path.join(save_dir, filename)
         torch.save(model.state_dict(), save_path)
-        print(f'💾 TTA后模型权重已保存到: {os.path.basename(save_path)}')
+        print('💾 TTA后模型权重已保存到: <adapted checkpoint>')
         result = f'\n测试配置:\n  模型类型: {args.model_type}\n  测试模态: {args.img}\n  适应步数: {args.adapt_steps}\n  学习率: {args.lr}\n\nDice:\n  ET: {mean_dice[0]:.4f} ± {std_dice[0]:.4f}\n  TC: {mean_dice[1]:.4f} ± {std_dice[1]:.4f}\n  WT: {mean_dice[2]:.4f} ± {std_dice[2]:.4f}\nHD95:\n  ET: {mean_hd95[0]:.2f} ± {std_hd95[0]:.2f}mm\n  TC: {mean_hd95[1]:.2f} ± {std_hd95[1]:.2f}mm\n  WT: {mean_hd95[2]:.2f} ± {std_hd95[2]:.2f}mm\nIoU:\n  ET: {mean_IoU[0]:.4f} ± {std_IoU[0]:.4f}\n  TC: {mean_IoU[1]:.4f} ± {std_IoU[1]:.4f}\n  WT: {mean_IoU[2]:.4f} ± {std_IoU[2]:.4f}\nPA:\n  ET: {mean_pa[0]:.4f} ± {std_pa[0]:.4f}\n  TC: {mean_pa[1]:.4f} ± {std_pa[1]:.4f}\n  WT: {mean_pa[2]:.4f} ± {std_pa[2]:.4f}\nRVE:\n  ET: {mean_RVE[0]:.4f} ± {std_RVE[0]:.4f}\n  TC: {mean_RVE[1]:.4f} ± {std_RVE[1]:.4f}\n  WT: {mean_RVE[2]:.4f} ± {std_RVE[2]:.4f}\nSensitivity:\n  ET: {mean_sensitivity[0]:.4f} ± {std_sensitivity[0]:.4f}\n  TC: {mean_sensitivity[1]:.4f} ± {std_sensitivity[1]:.4f}\n  WT: {mean_sensitivity[2]:.4f} ± {std_sensitivity[2]:.4f}\nPPV:\n  ET: {mean_ppv[0]:.4f} ± {std_ppv[0]:.4f}\n  TC: {mean_ppv[1]:.4f} ± {std_ppv[1]:.4f}\n  WT: {mean_ppv[2]:.4f} ± {std_ppv[2]:.4f}\n        '
         print(result)
         result_dir = os.path.join(args.checkpoint_dir, f'{args.model_type}_results', args.img)
@@ -202,8 +202,8 @@ def test_on_target(args, device):
                 f.write(f'IoU 均值: {mean_IoU[i]:.4f}, 标准差: {std_IoU[i]:.4f}\n')
         return True
     except Exception as e:
-        print(f'❌ 测试失败: {str(e)}')
-        traceback.print_exc()
+        print(f'❌ 测试失败: {type(e).__name__}')
+        print(public_traceback(e))
         return False
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='医学图像域适应测试脚本')

@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import argparse
 import json
 from pathlib import Path
@@ -113,7 +114,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     (args.out / "config.json").write_text(
         json.dumps(
-            dict(vars(args), variant="STDR MRI", seed=42, hd95_unit="grid voxels"),
+            dict(public_options(vars(args)), variant="STDR MRI", seed=42, hd95_unit="grid voxels"),
             default=str,
             indent=2,
         )

@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 from utils.init import init_random_and_cudnn, get_logger
 from time import time
 from metrics import cal_dice,cal_hd95,cal_sensitivity,cal_ppv,IoU,PA
@@ -51,9 +52,9 @@ class BaseAdapter(object):
 
         self.tensorboard_folder, self.model_folder, self.visualization_folder, self.metrics_folder = check_folders(self.log_folder)
         self.logger = get_logger(self.log_folder)
-        print('RUNDIR: {}'.format(self.log_folder))
+        print('Run directory configured')
         self.logger.info('{}-TTA'.format(self.args.model))
-        setting = {k: v for k, v in self.args._get_kwargs()}
+        setting = public_options(vars(self.args))
         self.logger.info(setting)
         self.device = torch.device('cuda:3' if torch.cuda.is_available() else 'cpu')
 

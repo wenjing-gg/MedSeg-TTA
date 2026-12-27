@@ -155,11 +155,11 @@ class AIFSFDAModel(BaseModel):
     def set_model_dicts(self):
         if self.opt.is_train:
             if self.opt.filter_pretrain_path is not None:
-                logger.debug('loading the filter model from %s' % self.opt.filter_pretrain_path)
+                logger.debug('loading the filter model from configured checkpoint')
                 self.net_filter.load_state_dict(
                     torch.load(self.opt.filter_pretrain_path, map_location=str(self.device)))
             if self.opt.segmentation_pretrain_path is not None:
-                logger.debug('loading the segmentation model from %s' % self.opt.segmentation_pretrain_path)
+                logger.debug('loading the segmentation model from configured checkpoint')
                 segmentation_state_dict = torch.load(self.opt.segmentation_pretrain_path, map_location=str(self.device))
                 self.net_student.load_state_dict(segmentation_state_dict)
                 self.net_teacher.load_state_dict(segmentation_state_dict)

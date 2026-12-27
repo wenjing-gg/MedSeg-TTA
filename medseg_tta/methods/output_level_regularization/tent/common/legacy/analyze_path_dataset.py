@@ -69,14 +69,14 @@ def find_matching_files(image_dir, mask_dir):
 
 def analyze_dataset(image_dir, mask_dir, max_samples=20):
     print(f'分析数据集:')
-    print(f'  图像目录: {os.path.basename(image_dir)}')
-    print(f'  掩码目录: {os.path.basename(mask_dir)}')
+    print('  图像目录: <images>')
+    print('  掩码目录: <masks>')
     print('=' * 80)
     if not os.path.exists(image_dir):
-        print(f'❌ 错误: 图像目录不存在: {os.path.basename(image_dir)}')
+        print('❌ 错误: 图像目录不存在: <images>')
         return
     if not os.path.exists(mask_dir):
-        print(f'❌ 错误: 掩码目录不存在: {os.path.basename(mask_dir)}')
+        print('❌ 错误: 掩码目录不存在: <masks>')
         return
     print('🔍 查找匹配的图像-掩码对...')
     matched_pairs, unmatched_images, unmatched_masks = find_matching_files(image_dir, mask_dir)

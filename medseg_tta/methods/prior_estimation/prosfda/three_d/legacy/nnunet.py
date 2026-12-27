@@ -73,7 +73,7 @@ class PlainConvUNet_PLS(nn.Module):
             register_conv_hooks(self.decoder, 'decoder')
             print(f'   - 成功注册 {len(self.bn_f)} 个特征钩子')
         except Exception as e:
-            print(f'⚠️ 特征钩子注册失败: {e}')
+            print(f'⚠️ 特征钩子注册失败: {type(e).__name__}')
             try:
                 if hasattr(self.encoder, 'conv_op'):
                     dummy_conv = self.encoder.conv_op(4, 32, 3, padding=1)
@@ -130,7 +130,7 @@ class nnUNet_PLS(nn.Module):
                 self.unet.load_state_dict(pretrained_params, strict=False)
             print('✅ 成功加载预训练权重')
         except Exception as e:
-            print(f'⚠️ 预训练权重加载失败: {e}')
+            print(f'⚠️ 预训练权重加载失败: {type(e).__name__}')
 
     def _freeze_unet_parameters(self):
         for name, param in self.unet.named_parameters():
@@ -193,7 +193,7 @@ class PlainConvUNet_FAS(nn.Module):
                 return
             print(f'⚠️ 未找到合适的层注册全局特征钩子，将使用备用方案')
         except Exception as e:
-            print(f'⚠️ 全局特征钩子注册失败: {e}')
+            print(f'⚠️ 全局特征钩子注册失败: {type(e).__name__}')
 
     def forward(self, x, gfeat=False):
         skips = self.encoder(x)
@@ -213,19 +213,19 @@ class PlainConvUNet_FAS(nn.Module):
                     global_feat = self.global_pool(self.global_features.features)
                     global_feat = global_feat.view(global_feat.size(0), -1)
                 except Exception as e:
-                    print(f'⚠️ 钩子特征提取失败: {e}')
+                    print(f'⚠️ 钩子特征提取失败: {type(e).__name__}')
             if global_feat is None and isinstance(skips, (list, tuple)) and (len(skips) > 0):
                 try:
                     last_feat = self.global_pool(skips[-1])
                     global_feat = last_feat.view(last_feat.size(0), -1)
                 except Exception as e:
-                    print(f'⚠️ 跳跃连接特征提取失败: {e}')
+                    print(f'⚠️ 跳跃连接特征提取失败: {type(e).__name__}')
             if global_feat is None:
                 try:
                     pooled_logits = self.global_pool(logits)
                     global_feat = pooled_logits.view(pooled_logits.size(0), -1)
                 except Exception as e:
-                    print(f'⚠️ 输出特征提取失败: {e}')
+                    print(f'⚠️ 输出特征提取失败: {type(e).__name__}')
             if global_feat is None:
                 batch_size = x.size(0)
                 global_feat = torch.zeros(batch_size, self.last_feature_dim).to(x.device)

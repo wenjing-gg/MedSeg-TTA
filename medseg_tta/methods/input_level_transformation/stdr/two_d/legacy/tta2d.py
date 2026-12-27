@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import argparse
 import json
 from pathlib import Path
@@ -125,7 +126,7 @@ def main():
     (args.out / "config.json").write_text(
         json.dumps(
             dict(
-                vars(args),
+                public_options(vars(args)),
                 variant="STDR fundus",
                 hd95_unit="grid pixels",
                 threshold=0.7,

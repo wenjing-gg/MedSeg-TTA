@@ -497,8 +497,8 @@ def get_data_loader(source_root, target_root, batch_train, batch_test, nw=4, img
 
     def validate_path(path, desc):
         if not os.path.exists(path):
-            raise FileNotFoundError(f'{desc}路径不存在: {os.path.basename(path)}')
-        print(f'已验证{desc}路径: {os.path.basename(path)}')
+            raise FileNotFoundError(f'{desc}路径不存在: <configured path>')
+        print(f'已验证{desc}路径: <configured path>')
     if mode == 'source_to_source':
         train_img = os.path.join(source_root, 'train')
         test_img = os.path.join(source_root, 'test')

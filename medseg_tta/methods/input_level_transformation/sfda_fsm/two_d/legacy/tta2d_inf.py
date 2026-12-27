@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os, datetime, traceback, pickle, time
 from typing import Dict, List, Tuple, Any
@@ -237,7 +238,7 @@ def save_pred_mask_for_image(model: nn.Module, image_path: str, device: torch.de
             dice_val = compute_binary_dice(pred, gt)
             hd95_val = compute_hd95_2d(pred, gt)
         except Exception as e:
-            print(f'⚠️ 计算Dice/HD95失败: {e}')
+            print(f'⚠️ 计算Dice/HD95失败: {type(e).__name__}')
             intersection = np.sum((pred > 0) & (gt > 0))
             dice_val = 2.0 * intersection / (np.sum(pred > 0) + np.sum(gt > 0) + 1e-08)
     vis_img = np.stack([orig_img_array, orig_img_array, orig_img_array], axis=-1)
@@ -297,7 +298,7 @@ def test_on_target_sfda_fsm(args, device):
         elif args.example_image:
             print('⚠️ 未找到示例图像')
     except Exception as e:
-        print(f'⚠️ 保存TTA前掩码失败: {e}')
+        print(f'⚠️ 保存TTA前掩码失败: {type(e).__name__}')
     print('⚙️ 开始SFDA-FSM测试时适应...')
     model.train()
     metric_lists = {k: [] for k in ['dice', 'iou', 'sensitivity', 'ppv', 'hd95']}
@@ -347,7 +348,7 @@ def test_on_target_sfda_fsm(args, device):
         elif args.example_image:
             print('⚠️ 未找到示例图像')
     except Exception as e:
-        print(f'⚠️ 保存TTA后掩码失败: {e}')
+        print(f'⚠️ 保存TTA后掩码失败: {type(e).__name__}')
     if args.save_model:
         timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
         os.makedirs(args.checkpoint_dir, exist_ok=True)
@@ -385,5 +386,5 @@ if __name__ == '__main__':
         test_on_target_sfda_fsm(args, device)
     except Exception as e:
         err_time = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        print('🔥 运行失败:', str(e))
-        traceback.print_exc()
+        print('🔥 运行失败:', type(e).__name__)
+        print(public_traceback(e))

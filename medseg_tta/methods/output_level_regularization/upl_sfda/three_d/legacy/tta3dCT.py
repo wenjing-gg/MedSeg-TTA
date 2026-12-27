@@ -136,7 +136,7 @@ class CTDataset3D(Dataset):
         self.supported_extensions = [".nii.gz", ".nii", ".mha", ".mhd"]
         self.data_dicts = self._collect_data_pairs()
         if not self.data_dicts:
-            raise ValueError(f"No valid CT pairs found in {image_dir} and {mask_dir}")
+            raise ValueError("No valid CT pairs found in <images> and <masks>")
         self.transforms = Compose(
             [
                 LoadImaged(keys=["image", "label"]),
@@ -374,7 +374,7 @@ def main():
     csv_path, txt_path = save_report(args.result_dir, rows, summary, args)
 
     print("UPL-SFDA CT adaptation finished")
-    print(f"target images: {os.path.basename(resolved_image_dir)}")
+    print("target images: <images>")
     print(f"csv: {os.path.basename(csv_path)}")
     print(f"report: {os.path.basename(txt_path)}")
     for key, value in summary.items():

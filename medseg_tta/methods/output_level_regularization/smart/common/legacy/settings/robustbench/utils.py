@@ -40,8 +40,7 @@ def download_gdrive(gdrive_id, fname_save):
                 if chunk:
                     f.write(chunk)
 
-    print('Download started: path={} (gdrive_id={})'.format(
-        fname_save, gdrive_id))
+    print('Download started')
 
     url_base = "https://docs.google.com/uc?export=download"
     session = requests.Session()
@@ -55,8 +54,7 @@ def download_gdrive(gdrive_id, fname_save):
 
     save_response_content(response, fname_save)
     session.close()
-    print('Download finished: path={} (gdrive_id={})'.format(
-        fname_save, gdrive_id))
+    print('Download finished')
 
 
 def rm_substr_from_state_dict(state_dict, substr):

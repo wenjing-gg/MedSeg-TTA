@@ -225,7 +225,7 @@ class UNet3d_PLS(nn.Module):
                 self.bn_f.append(SaveFeatures3D(decoder.last))
             print(f'   - 成功注册 {len(self.bn_f)} 个特征钩子')
         except Exception as e:
-            print(f'⚠️ 特征钩子注册失败: {e}')
+            print(f'⚠️ 特征钩子注册失败: {type(e).__name__}')
 
     def forward(self, x, training=False):
         mixed_x = mix_data_prompt_3d(x, self.data_prompt)
@@ -282,7 +282,7 @@ class UNet3d_PLSCT(nn.Module):
                 self.bn_f.append(SaveFeatures3D(decoder.last))
             print(f'   - 成功注册 {len(self.bn_f)} 个特征钩子')
         except Exception as e:
-            print(f'⚠️ 特征钩子注册失败: {e}')
+            print(f'⚠️ 特征钩子注册失败: {type(e).__name__}')
 
     def forward(self, x, training=False):
         mixed_x = mix_data_prompt_3d(x, self.data_prompt)
@@ -327,7 +327,7 @@ class UNet3d_FAS(nn.Module):
                 self.global_features = SaveFeatures3D(last_down_block.maxpool_conv[1])
             print(f'   - 全局特征钩子注册成功')
         except Exception as e:
-            print(f'⚠️ 全局特征钩子注册失败: {e}')
+            print(f'⚠️ 全局特征钩子注册失败: {type(e).__name__}')
 
     def forward(self, x, gfeat=False):
         blocks, latent_A = self.enc(x)
@@ -341,13 +341,13 @@ class UNet3d_FAS(nn.Module):
                     global_feat = self.global_pool(self.global_features.features)
                     global_feat = global_feat.view(global_feat.size(0), -1)
                 except Exception as e:
-                    print(f'⚠️ 钩子特征提取失败: {e}')
+                    print(f'⚠️ 钩子特征提取失败: {type(e).__name__}')
             if global_feat is None:
                 try:
                     global_feat = self.global_pool(latent_A)
                     global_feat = global_feat.view(global_feat.size(0), -1)
                 except Exception as e:
-                    print(f'⚠️ 编码器特征提取失败: {e}')
+                    print(f'⚠️ 编码器特征提取失败: {type(e).__name__}')
             if global_feat is None:
                 batch_size = x.size(0)
                 global_feat = torch.zeros(batch_size, self.last_feature_dim).to(x.device)
@@ -388,7 +388,7 @@ class UNet3d_FASCT(nn.Module):
                 self.global_features = SaveFeatures3D(last_down_block.maxpool_conv[1])
             print(f'   - 全局特征钩子注册成功')
         except Exception as e:
-            print(f'⚠️ 全局特征钩子注册失败: {e}')
+            print(f'⚠️ 全局特征钩子注册失败: {type(e).__name__}')
 
     def forward(self, x, gfeat=False):
         blocks, latent_A = self.enc(x)
@@ -402,13 +402,13 @@ class UNet3d_FASCT(nn.Module):
                     global_feat = self.global_pool(self.global_features.features)
                     global_feat = global_feat.view(global_feat.size(0), -1)
                 except Exception as e:
-                    print(f'⚠️ 钩子特征提取失败: {e}')
+                    print(f'⚠️ 钩子特征提取失败: {type(e).__name__}')
             if global_feat is None:
                 try:
                     global_feat = self.global_pool(latent_A)
                     global_feat = global_feat.view(global_feat.size(0), -1)
                 except Exception as e:
-                    print(f'⚠️ 编码器特征提取失败: {e}')
+                    print(f'⚠️ 编码器特征提取失败: {type(e).__name__}')
             if global_feat is None:
                 batch_size = x.size(0)
                 global_feat = torch.zeros(batch_size, self.last_feature_dim).to(x.device)
@@ -457,7 +457,7 @@ class UNet3d_PLS_FAS(nn.Module):
                 self.load_state_dict(pretrained_params, strict=False)
             print('✅ 成功加载预训练权重')
         except Exception as e:
-            print(f'⚠️ 预训练权重加载失败: {e}')
+            print(f'⚠️ 预训练权重加载失败: {type(e).__name__}')
 
     def _freeze_unet_parameters(self):
         for name, param in self.named_parameters():
@@ -490,7 +490,7 @@ class UNet3d_PLS_FAS(nn.Module):
             print(f'   - PLS钩子: {len(self.bn_f)} 个')
             print(f'   - FAS钩子: 已注册')
         except Exception as e:
-            print(f'⚠️ 特征钩子注册失败: {e}')
+            print(f'⚠️ 特征钩子注册失败: {type(e).__name__}')
 
     def forward(self, x, training=False, gfeat=False):
         mixed_x = mix_data_prompt_3d(x, self.data_prompt)
@@ -514,13 +514,13 @@ class UNet3d_PLS_FAS(nn.Module):
                 global_feat = self.global_pool(self.global_features.features)
                 global_feat = global_feat.view(global_feat.size(0), -1)
             except Exception as e:
-                print(f'⚠️ 钩子特征提取失败: {e}')
+                print(f'⚠️ 钩子特征提取失败: {type(e).__name__}')
         if global_feat is None:
             try:
                 global_feat = self.global_pool(latent_A)
                 global_feat = global_feat.view(global_feat.size(0), -1)
             except Exception as e:
-                print(f'⚠️ 编码器特征提取失败: {e}')
+                print(f'⚠️ 编码器特征提取失败: {type(e).__name__}')
         if global_feat is None:
             batch_size = latent_A.size(0)
             global_feat = torch.zeros(batch_size, self.last_feature_dim).to(device)
@@ -574,7 +574,7 @@ class UNet3d_PLS_FAS_CT(nn.Module):
                 self.load_state_dict(pretrained_params, strict=False)
             print('✅ 成功加载预训练权重')
         except Exception as e:
-            print(f'⚠️ 预训练权重加载失败: {e}')
+            print(f'⚠️ 预训练权重加载失败: {type(e).__name__}')
 
     def _freeze_unet_parameters(self):
         for name, param in self.named_parameters():
@@ -607,7 +607,7 @@ class UNet3d_PLS_FAS_CT(nn.Module):
             print(f'   - PLS钩子: {len(self.bn_f)} 个')
             print(f'   - FAS钩子: 已注册')
         except Exception as e:
-            print(f'⚠️ 特征钩子注册失败: {e}')
+            print(f'⚠️ 特征钩子注册失败: {type(e).__name__}')
 
     def forward(self, x, training=False, gfeat=False):
         mixed_x = mix_data_prompt_3d(x, self.data_prompt)
@@ -631,13 +631,13 @@ class UNet3d_PLS_FAS_CT(nn.Module):
                 global_feat = self.global_pool(self.global_features.features)
                 global_feat = global_feat.view(global_feat.size(0), -1)
             except Exception as e:
-                print(f'⚠️ 钩子特征提取失败: {e}')
+                print(f'⚠️ 钩子特征提取失败: {type(e).__name__}')
         if global_feat is None:
             try:
                 global_feat = self.global_pool(latent_A)
                 global_feat = global_feat.view(global_feat.size(0), -1)
             except Exception as e:
-                print(f'⚠️ 编码器特征提取失败: {e}')
+                print(f'⚠️ 编码器特征提取失败: {type(e).__name__}')
         if global_feat is None:
             batch_size = latent_A.size(0)
             global_feat = torch.zeros(batch_size, self.last_feature_dim).to(device)

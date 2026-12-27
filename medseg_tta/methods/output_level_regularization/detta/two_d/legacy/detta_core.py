@@ -57,7 +57,7 @@ def build_2d_loader(args: argparse.Namespace) -> DataLoader:
     image_dir = args.image_dir or os.path.join(args.target_dir, "image")
     mask_dir = args.mask_dir or os.path.join(args.target_dir, "mask")
     if not os.path.isdir(image_dir) or not os.path.isdir(mask_dir):
-        raise FileNotFoundError(f"Expected image/ and mask/ under {args.target_dir}")
+        raise FileNotFoundError("Expected image/ and mask/ under <target>")
     dataset = MedicalImageDataset2D(
         image_dir=image_dir,
         mask_dir=mask_dir,
@@ -111,7 +111,7 @@ def load_checkpoint(model: nn.Module, args: argparse.Namespace, device: torch.de
     if ckpt_path == "default":
         raise ValueError("Please pass --checkpoint or --model_path for DeTTA adaptation.")
     if not os.path.exists(ckpt_path):
-        raise FileNotFoundError(f"Missing pretrained checkpoint: {ckpt_path}")
+        raise FileNotFoundError("Missing pretrained checkpoint: <checkpoint>")
     state = clean_state_dict(extract_state_dict(robust_torch_load(ckpt_path, map_location=device)))
     missing, unexpected = model.load_state_dict(state, strict=not args.non_strict)
     if args.non_strict:
@@ -310,7 +310,7 @@ def run_detta(args: argparse.Namespace, dimension: str, modality: str) -> int:
     save_report(output_dir, metric_rows, loss_values)
     if metric_rows:
         print(f"Mean Dice: {np.mean([float(row['dice']) for row in metric_rows]):.6f}")
-    print(f"Results saved to: {output_dir}")
+    print("Results saved to: <output>")
     return 0
 
 

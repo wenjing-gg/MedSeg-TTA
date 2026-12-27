@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 import numpy as np
 from tqdm import tqdm
@@ -25,9 +25,9 @@ def test_on_target(args, device):
         model = UNet3d().to(device)
         print(f'已选择 UNet3d 模型架构')
         best_model_path = args.model_path
-        print(f'加载模型权重: {os.path.basename(best_model_path)}')
+        print('加载模型权重: <checkpoint>')
         if not os.path.exists(best_model_path):
-            raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(best_model_path)}')
+            raise FileNotFoundError('未找到预训练权重: <checkpoint>')
         model.load_state_dict(torch.load(best_model_path, map_location=device))
         for param in model.parameters():
             param.data = param.data.to(device)
@@ -83,7 +83,6 @@ def test_on_target(args, device):
         std_ppv = [np.std(values) for values in all_ppv_values]
         timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
         model_name = 'nnUNet' if args.model_type == 'nnunet' else 'UNet3D'
-        model_filename = os.path.basename(best_model_path)
         report = f'\n{'=' * 40}\n测试时间: {timestamp}\n测试配置:\n- 图像模态: {args.img}\n- 模型类型: {model_name}\n\n性能指标:\nDice (均值 ± 标准差):\n  ET: {mean_dice[0]:.4f} ± {std_dice[0]:.4f}\n  TC: {mean_dice[1]:.4f} ± {std_dice[1]:.4f}\n  WT: {mean_dice[2]:.4f} ± {std_dice[2]:.4f}\nHD95(mm) (均值 ± 标准差):\n  ET: {mean_hd95[0]:.2f} ± {std_hd95[0]:.2f}\n  TC: {mean_hd95[1]:.2f} ± {std_hd95[1]:.2f}\n  WT: {mean_hd95[2]:.2f} ± {std_hd95[2]:.2f}\nIoU (均值 ± 标准差):\n  ET: {mean_IoU[0]:.4f} ± {std_IoU[0]:.4f}\n  TC: {mean_IoU[1]:.4f} ± {std_IoU[1]:.4f}\n  WT: {mean_IoU[2]:.4f} ± {std_IoU[2]:.4f}\nPA (均值 ± 标准差):\n  ET: {mean_pa[0]:.4f} ± {std_pa[0]:.4f}\n  TC: {mean_pa[1]:.4f} ± {std_pa[1]:.4f}\n  WT: {mean_pa[2]:.4f} ± {std_pa[2]:.4f}\nRVE (均值 ± 标准差):\n  ET: {mean_RVE[0]:.4f} ± {std_RVE[0]:.4f}\n  TC: {mean_RVE[1]:.4f} ± {std_RVE[1]:.4f}\n  WT: {mean_RVE[2]:.4f} ± {std_RVE[2]:.4f}\nSensitivity (均值 ± 标准差):\n  ET: {mean_sensitivity[0]:.4f} ± {std_sensitivity[0]:.4f}\n  TC: {mean_sensitivity[1]:.4f} ± {std_sensitivity[1]:.4f}\n  WT: {mean_sensitivity[2]:.4f} ± {std_sensitivity[2]:.4f}\nPPV (均值 ± 标准差):\n  ET: {mean_ppv[0]:.4f} ± {std_ppv[0]:.4f}\n  TC: {mean_ppv[1]:.4f} ± {std_ppv[1]:.4f}\n  WT: {mean_ppv[2]:.4f} ± {std_ppv[2]:.4f}\n{'=' * 40}\n'
         result_file = os.path.join(args.checkpoint_dir, f'test_{args.img}_{args.model_type}_{timestamp}.txt')
         with open(result_file, 'w') as f:
@@ -92,7 +91,7 @@ def test_on_target(args, device):
         return True
     except Exception as e:
         error_timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        error_msg = f'\n🔥 测试失败: {args.img}\n模型类型: {args.model_type}\n错误信息: {str(e)}\n追踪信息:\n{traceback.format_exc()}'
+        error_msg = f'\n🔥 测试失败: {args.img}\n模型类型: {args.model_type}\n错误信息: {type(e).__name__}\n追踪信息:\n{public_traceback(e)}'
         print(error_msg)
         error_log = os.path.join(args.checkpoint_dir, 'test_errors.log')
         with open(error_log, 'a') as f:
@@ -119,7 +118,7 @@ if __name__ == '__main__':
     device = torch.device(f'cuda:{args.gpu}' if torch.cuda.is_available() else 'cpu')
     print(f'🖥️  使用设备: {device}')
     print(f'📋 使用模型: {args.model_type}')
-    print(f'📦 模型路径: {os.path.basename(args.model_path)}')
+    print('📦 模型路径: <checkpoint>')
     success_count = 0
     start_time = datetime.datetime.now()
     for idx, modality in enumerate(args.img, 1):

@@ -329,7 +329,7 @@ class niiDataset(Dataset):
         name = self.case_names[index]
         base_dir = join(self.img_path, name)
         if not os.path.isdir(base_dir):
-            raise RuntimeError(f'病例目录异常：{os.path.basename(base_dir)}')
+            raise RuntimeError('病例目录异常：<dataset>')
         img_file = join(base_dir, f'{name}-{self.img}.nii.gz')
         seg_file = join(base_dir, f'{name}-seg.nii.gz')
         imga = np.array(nib_load(img_file), dtype='float32')

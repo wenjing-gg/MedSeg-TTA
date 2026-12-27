@@ -17,8 +17,6 @@ if __name__ == '__main__':
     preprocedure(opt)
     train_options.print_options(opt)
 
-    logger.info('Current training name: ' + opt.name)
-    logger.info('Current training secondary name: ' + opt.secondary_dirname)
 
     dataset = create_dataset(opt)
     dataset_size = len(dataset)

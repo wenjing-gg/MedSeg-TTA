@@ -1,8 +1,8 @@
+from medseg_tta.common.privacy import public_options, public_traceback
 import argparse
 import os
 import glob
 import datetime
-import traceback
 from typing import Tuple, Optional, Dict, List
 import numpy as np
 import nibabel as nib
@@ -410,7 +410,7 @@ class TTATrainer:
     def save_results(self, stats, model_path):
         ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
         out_w = os.path.join(self.weights_dir, f'prosfda_ct_{ts}.pth')
-        torch.save({'model_state_dict': self.model.state_dict(), 'data_prompt': self.model.data_prompt_param, 'losses': {'pls': self.pls_losses, 'fas': self.fas_losses}, 'final_prompt_norm': self.model.data_prompt_param.norm().item(), 'config': {k: v for k, v in vars(self.args).items() if not k.endswith(('_dir', '_path', '_root', 'subfolder'))}}, out_w)
+        torch.save({'model_state_dict': self.model.state_dict(), 'data_prompt': self.model.data_prompt_param, 'losses': {'pls': self.pls_losses, 'fas': self.fas_losses}, 'final_prompt_norm': self.model.data_prompt_param.norm().item(), 'config': public_options(vars(self.args))}, out_w)
         t = 1
         report = f'\n{'=' * 70}\nUNet3d_PLS_FAS_CT ProSFDA（单模型）- CT 二类 结果\n{'=' * 70}\n时间: {ts}\n\n训练参数:\n- 适应轮数: {self.args.tta_epochs}（PLS≈{max(1, self.args.tta_epochs // 2)}, FAS≈{self.args.tta_epochs - max(1, self.args.tta_epochs // 2)}）\n- 学习率: PLS={self.args.lr}, FAS={self.args.lr * 0.1}\n- Alpha(BN): {self.args.alpha}\n- Gamma(FAS): {self.args.gamma}\n- BN层数: {self.args.bn_layers}\n- 最终 Prompt 范数: {self.model.data_prompt_param.norm().item():.6f}\n\n[Tumor] 指标均值 ± 标准差：\n- Dice        : {stats['dice']['mean'][t]:.4f} ± {stats['dice']['std'][t]:.4f}\n- HD95 (mm)   : {stats['hd95']['mean'][t]:.2f} ± {stats['hd95']['std'][t]:.2f}\n- IoU         : {stats['iou']['mean'][t]:.4f} ± {stats['iou']['std'][t]:.4f}\n- PA          : {stats['pa']['mean'][t]:.4f} ± {stats['pa']['std'][t]:.4f}\n- RVE         : {stats['rve']['mean'][t]:.4f} ± {stats['rve']['std'][t]:.4f}\n- Sensitivity : {stats['sensitivity']['mean'][t]:.4f} ± {stats['sensitivity']['std'][t]:.4f}\n- PPV         : {stats['ppv']['mean'][t]:.4f} ± {stats['ppv']['std'][t]:.4f}\n{'=' * 70}\n'
         out_txt = os.path.join(self.result_dir, f'prosfda_ct_{ts}.txt')
@@ -470,5 +470,5 @@ if __name__ == '__main__':
         if ok:
             print('✅ ProSFDA（单模型，CT）完成')
     except Exception as e:
-        print(f'❌ 失败: {e}')
-        print(traceback.format_exc())
+        print(f'❌ 失败: {type(e).__name__}')
+        print(public_traceback(e))

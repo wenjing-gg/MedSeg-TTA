@@ -2,7 +2,6 @@ import os
 
 import torch
 from lightning.fabric import Fabric
-from future.moves import sys
 
 from utils import logger, set_all_random_seed, lightning_fabric_utils
 
@@ -13,7 +12,6 @@ def preprocedure(opt):
     opt.display_env = opt.name
 
     logger.init_logger(os.path.join(opt.results_dirname, opt.name, opt.secondary_dirname, opt.phase, 'log.txt'))
-    logger.debug('Command: python ' + ' '.join(sys.argv))
 
     if opt.use_lightning_fabric:
         lightning_fabric_utils.init(opt)
@@ -29,8 +27,8 @@ def preprocedure(opt):
             opt.metrics_list[0]
     elif opt.phase == 'test':
         opt.load_path = None
-        opt.save_dataset_name = [dirname.split('/')[-2] for dirname in opt.data_dirname] if opt.save_dataset_name is None \
-            else opt.save_dataset_name
+        if opt.save_dataset_name is None:
+            opt.save_dataset_name = [f'dataset_{i + 1}' for i in range(len(opt.data_dirname))]
         assert len(opt.save_dataset_name) == len(opt.data_dirname)
 
     if opt.random_seed is not None:

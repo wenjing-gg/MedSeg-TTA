@@ -1,8 +1,8 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import glob
 import datetime
-import traceback
 from typing import Tuple, Optional, Dict, List, Sequence, Union, Any, Callable
 import numpy as np
 import nibabel as nib
@@ -142,7 +142,7 @@ class CTDataset3D(Dataset):
         try:
             data_dict = self.transforms(data_dict)
         except Exception as e:
-            print(f'Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {e}')
+            print(f'Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {type(e).__name__}')
             raise e
         image = data_dict['image']
         label = data_dict['label']
@@ -393,8 +393,8 @@ def test_on_target(args, device):
         print(f'📊 摘要统计  : {os.path.basename(out_sum)}')
         return True
     except Exception as e:
-        print(f'❌ 测试失败: {str(e)}')
-        traceback.print_exc()
+        print(f'❌ 测试失败: {type(e).__name__}')
+        print(public_traceback(e))
         return False
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='CT 测试时域自适应（TestFit：滑动窗口+窗口级自适应）')

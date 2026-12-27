@@ -166,7 +166,7 @@ class UNet3D_PLS(nn.Module):
                 else:
                     self._load_2d_weights_to_3d(pretrained_params)
             except Exception as e:
-                print(f'Warning: Could not load pretrained weights: {e}')
+                print(f'Warning: Could not load pretrained weights: {type(e).__name__}')
         self.bn_f = []
         try:
             if len(self.unet.rn) > 0:
@@ -198,7 +198,7 @@ class UNet3D_PLS(nn.Module):
                 self.bn_f.append(SaveFeatures3D(self.unet.up4.tr_conv))
                 self.bn_f.append(SaveFeatures3D(self.unet.up4.x_conv))
         except Exception as e:
-            print(f'Warning: Could not register all feature hooks: {e}')
+            print(f'Warning: Could not register all feature hooks: {type(e).__name__}')
         for name, param in self.unet.named_parameters():
             param.requires_grad = False
 
@@ -215,11 +215,11 @@ class UNet3D_PLS(nn.Module):
                 else:
                     state_dict_3d[name] = param
             except Exception as e:
-                print(f'Warning: Could not convert weight {name}: {e}')
+                print(f'Warning: Could not convert weight {name}: {type(e).__name__}')
         try:
             self.unet.load_state_dict(state_dict_3d, strict=False)
         except Exception as e:
-            print(f'Warning: Could not load state dict: {e}')
+            print(f'Warning: Could not load state dict: {type(e).__name__}')
 
     def forward(self, x, training=False):
         mixed_x = mix_data_prompt_3d(x, self.data_prompt)

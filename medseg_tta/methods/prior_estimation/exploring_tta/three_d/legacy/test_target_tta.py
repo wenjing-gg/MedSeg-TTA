@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 import torch.optim as optim
 import numpy as np
@@ -84,7 +84,7 @@ def create_tta_model(model, args, device):
         else:
             raise ValueError(f'Unknown TTA method: {tta_method}. Supported methods: none, tent, entropy_kl, hist_matching, filter_inspect')
     except Exception as e:
-        print(f'❌ 创建TTA模型失败: {e}')
+        print(f'❌ 创建TTA模型失败: {type(e).__name__}')
         print('🔄 回退到基线模型')
         return model
 
@@ -279,7 +279,7 @@ def test_on_target(args, device):
         return True
     except Exception as e:
         error_timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {str(e)}\n追踪信息:\n{traceback.format_exc()}'
+        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {type(e).__name__}\n追踪信息:\n{public_traceback(e)}'
         print(error_msg)
         error_log = os.path.join(result_dir, 'test_errors.log')
         with open(error_log, 'a') as f:
@@ -311,7 +311,7 @@ if __name__ == '__main__':
         validate_tta_args(args)
         print('✅ 参数验证通过')
     except (ValueError, FileNotFoundError) as e:
-        print(f'❌ 参数验证失败: {e}')
+        print(f'❌ 参数验证失败: {type(e).__name__}')
         exit(1)
     device = torch.device(f'cuda:{args.gpu}' if torch.cuda.is_available() else 'cpu')
     print(f'🖥️  使用设备: {device}')

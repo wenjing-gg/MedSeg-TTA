@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import argparse
 import os
 
@@ -91,9 +92,9 @@ class BaseOptions:
 
     def print_options(self, opt):
         logger.debug('----------------- Options ---------------')
-        for k, v in sorted(vars(opt).items()):
+        for k, v in sorted(public_options(vars(opt)).items()):
             comment = ''
-            default = self.parser.get_default(k)
+            default = public_options({k: self.parser.get_default(k)})[k]
             if v != default:
                 comment = f'\t[default: {default}]'
             logger.debug('{:>25}: {:<30}{}'.format(str(k), str(v), comment))

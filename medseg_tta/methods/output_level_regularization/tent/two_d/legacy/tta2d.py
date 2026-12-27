@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 from typing import Dict, List
 import pickle
 import torch
@@ -39,13 +39,13 @@ def build_test_loader(target_dir: str, batch_size: int, num_workers: int, image_
     image_dir = os.path.join(target_dir, 'image')
     mask_dir = os.path.join(target_dir, 'mask')
     if not (os.path.isdir(image_dir) and os.path.isdir(mask_dir)):
-        raise FileNotFoundError(f'Expect image/ & mask/ inside {os.path.basename(target_dir)}')
+        raise FileNotFoundError('Expect image/ & mask/ inside <target>')
     dataset = MedicalImageDataset2D(image_dir=image_dir, mask_dir=mask_dir, phase='test', image_size=(image_size, image_size), normalize=True)
     return DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True, drop_last=False)
 
 def test_on_target(args, device):
     print('\n' + '=' * 40)
-    print(f'🧪 开始在目标域上测试数据集: {os.path.basename(args.target_dir)}')
+    print('🧪 开始在目标域上测试数据集: <target>')
     print('=' * 40 + '\n')
     result_dir = os.path.join(args.checkpoint_dir, 'tta2d_results')
     weights_dir = os.path.join(result_dir, 'weights')
@@ -58,8 +58,8 @@ def test_on_target(args, device):
         print('已选择 UNet2d 架构')
     ckpt_path = args.model_path
     if not os.path.exists(ckpt_path):
-        raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(ckpt_path)}')
-    print(f'加载模型权重: {os.path.basename(ckpt_path)}')
+        raise FileNotFoundError('未找到预训练权重: <checkpoint>')
+    print('加载模型权重: <checkpoint>')
     checkpoint_obj = robust_torch_load(ckpt_path, map_location=device)
     state_dict = extract_state_dict(checkpoint_obj)
     model.load_state_dict(state_dict, strict=True)
@@ -82,11 +82,11 @@ def test_on_target(args, device):
     metric_mean = {k: float(np.mean(v)) for k, v in metric_lists.items()}
     metric_std = {k: float(np.std(v)) for k, v in metric_lists.items()}
     timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    model_tag = os.path.splitext(os.path.basename(ckpt_path))[0]
+    model_tag = args.model_type
     adapted_path = os.path.join(weights_dir, f'{model_tag}_tta2d_adapted_{timestamp}.pth')
     torch.save(tented_model.model.state_dict(), adapted_path)
-    print(f'✅ 已保存适应后的模型权重: {os.path.basename(adapted_path)}')
-    report_lines = ['=' * 40, f'测试时间: {timestamp}', f'目标数据集: {os.path.basename(args.target_dir)}', f'模型架构: {args.model_type}', '\n性能指标 (均值 ± 标准差):']
+    print('✅ 已保存适应后的模型权重: <adapted checkpoint>')
+    report_lines = ['=' * 40, f'测试时间: {timestamp}', '目标数据集: <target>', f'模型架构: {args.model_type}', '\n性能指标 (均值 ± 标准差):']
     for k in metric_lists:
         report_lines.append(f'{k.upper()}: {metric_mean[k]:.4f} ± {metric_std[k]:.4f}')
     report_lines.append('=' * 40)
@@ -121,9 +121,9 @@ if __name__ == '__main__':
         test_on_target(args, device)
     except Exception as e:
         err_time = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        print('🔥 运行失败:', str(e))
-        traceback.print_exc()
+        print('🔥 运行失败:', type(e).__name__)
+        print(public_traceback(e))
         err_dir = os.path.join(args.checkpoint_dir, 'tta2d_results')
         os.makedirs(err_dir, exist_ok=True)
         with open(os.path.join(err_dir, 'tta2d_errors.log'), 'a') as f:
-            f.write(f'[{err_time}] {traceback.format_exc()}\n')
+            f.write(f'[{err_time}] {public_traceback(e)}\n')

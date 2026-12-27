@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import argparse
 import torch
@@ -14,16 +15,16 @@ def create_test_dataset(test_dir: str, image_size: tuple=(256, 256)) -> MedicalI
     image_dir = os.path.join(test_dir, 'image')
     mask_dir = os.path.join(test_dir, 'mask')
     if not os.path.exists(image_dir):
-        raise ValueError(f'Image directory does not exist: {os.path.basename(image_dir)}')
+        raise ValueError('Image directory does not exist: <images>')
     if not os.path.exists(mask_dir):
-        raise ValueError(f'Mask directory does not exist: {os.path.basename(mask_dir)}')
+        raise ValueError('Mask directory does not exist: <masks>')
     test_dataset = MedicalImageDataset2D(image_dir=image_dir, mask_dir=mask_dir, phase='test', image_size=image_size, normalize=True)
     return test_dataset
 
 def load_model_from_checkpoint(checkpoint_path: str, device: torch.device) -> nn.Module:
     if not os.path.exists(checkpoint_path):
-        raise ValueError(f'Checkpoint file does not exist: {os.path.basename(checkpoint_path)}')
-    print(f'Loading checkpoint from: {os.path.basename(checkpoint_path)}')
+        raise ValueError('Checkpoint file does not exist: <checkpoint>')
+    print('Loading checkpoint from: <checkpoint>')
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     model = UNet2d(in_channels=1, n_classes=2).to(device)
     model.load_state_dict(checkpoint['model_state_dict'])
@@ -31,7 +32,7 @@ def load_model_from_checkpoint(checkpoint_path: str, device: torch.device) -> nn
     print(f'  Checkpoint epoch: {checkpoint.get('epoch', 'Unknown')}')
     print(f'  Best Dice score: {checkpoint.get('best_dice', 'Unknown'):.4f}')
     if 'args' in checkpoint:
-        print(f'  Training args: {checkpoint['args']}')
+        print('  Training metadata available')
     return model
 
 def test_on_target_domain(model: nn.Module, test_loader: DataLoader, criterion: nn.Module, device: torch.device, target_name: str) -> dict:
@@ -92,7 +93,7 @@ def save_test_results(results: dict, checkpoint_path: str, target_name: str, out
         f.write(f'TARGET DOMAIN TEST RESULTS\n')
         f.write(f'{'=' * 60}\n')
         f.write(f'Timestamp: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n')
-        f.write(f'Checkpoint: {os.path.basename(checkpoint_path)}\n')
+        f.write('Checkpoint: <checkpoint>\n')
         f.write(f'Target Domain: {target_name}\n')
         f.write(f'Number of Samples: {results['summary_stats']['num_samples']}\n')
         f.write(f'\nAVERAGE METRICS:\n')
@@ -112,7 +113,7 @@ def save_test_results(results: dict, checkpoint_path: str, target_name: str, out
         f.write(f'{'-' * 80}\n')
         for result in results['individual_results']:
             f.write(f'{result['filename']:<30} {result['dice']:<8.4f} {result['iou']:<8.4f} {result['sensitivity']:<8.4f} {result['ppv']:<8.4f} {result['hd95']:<8.2f}\n')
-    print(f'\n✓ Test results saved to: {os.path.basename(result_file)}')
+    print('\n✓ Test results saved to: <output>')
     return result_file
 
 def main():
@@ -130,13 +131,12 @@ def main():
         parser.error('Provide --checkpoint or set MEDSEG_MODEL_PATH')
     device = torch.device('cuda:1' if torch.cuda.is_available() else 'cpu')
     print(f'Using device: {device}')
-    target_name = os.path.basename(args.target_dir.rstrip('/'))
-    print(f'Target domain: {target_name}')
     try:
-        print(f'\nCreating test dataset from: {os.path.basename(args.target_dir)}')
+        print('\nCreating test dataset from: <target>')
         test_dataset = create_test_dataset(test_dir=args.target_dir, image_size=(args.image_size, args.image_size))
         print(f'✓ Test dataset created successfully!')
-        print(f'  Dataset type: {test_dataset.dataset_type}')
+        target_name = test_dataset.dataset_type
+        print(f'  Dataset type: {target_name}')
         print(f'  Number of test samples: {len(test_dataset)}')
         test_loader = DataLoader(test_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=True, drop_last=False)
         model = load_model_from_checkpoint(args.checkpoint, device)
@@ -145,8 +145,7 @@ def main():
         save_test_results(results=results, checkpoint_path=args.checkpoint, target_name=target_name, output_dir=args.output_dir)
         print(f'\n🎉 Target domain testing completed successfully!')
     except Exception as e:
-        print(f'❌ Error during testing: {e}')
-        import traceback
-        traceback.print_exc()
+        print(f'❌ Error during testing: {type(e).__name__}')
+        print(public_traceback(e))
 if __name__ == '__main__':
     main()

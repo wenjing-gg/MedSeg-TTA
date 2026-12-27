@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import os
 import math
 import datetime
@@ -512,7 +513,7 @@ def train(args):
                 'test_loss': test_loss,
                 'test_metrics': test_metrics,
                 'train_metrics': train_metrics,
-                'args': vars(args)
+                'args': public_options(vars(args))
             }, best_model_path)
 
             log_content = f"[{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]\n"
@@ -566,7 +567,7 @@ def train(args):
             f.write(final_log_content)
 
         print(f"\nTraining and evaluation completed for {dataset_type} dataset!")
-        print(f"Best model saved to: {best_model_path}")
-        print(f"Training log saved to: {log_file}")
+        print("Best model saved to: <checkpoint>")
+        print("Training log saved to: <output>")
     else:
-        print(f"Warning: Best model file not found: {best_model_path}")
+        print("Warning: Best model file not found: <checkpoint>")

@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import sys
 import torch
-import traceback
 import torch.nn as nn
 import numpy as np
 
@@ -31,8 +31,7 @@ class Logger(object):
         self.log.flush()
 
     def kill(self, ttype, tvalue, ttraceback):
-        for trace in traceback.format_exception(ttype, tvalue, ttraceback):
-            print(trace)
+        print(public_traceback(tvalue))
         os.remove(self.filename)
 
     def flush(self):

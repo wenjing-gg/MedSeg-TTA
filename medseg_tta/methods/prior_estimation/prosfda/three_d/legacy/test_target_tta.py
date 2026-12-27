@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_options, public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 import torch.optim as optim
 from tqdm import tqdm
@@ -164,24 +164,24 @@ class TTATrainer:
         try:
             self.pls_model = nnUNet_PLS(pretrained_path=None, patch_size=(32, 128, 128), **model_config).to(self.device)
         except Exception as e:
-            raise RuntimeError(f'nnUNet PLS模型初始化失败: {e}')
+            raise RuntimeError(f'nnUNet PLS模型初始化失败: {type(e).__name__}')
         print('🔧 初始化nnUNet-FAS模型...')
         try:
             self.fas_model = nnUNet_FAS(resnet='nnunet', pretrained=False, **model_config).to(self.device)
         except Exception as e:
-            raise RuntimeError(f'nnUNet FAS模型初始化失败: {e}')
+            raise RuntimeError(f'nnUNet FAS模型初始化失败: {type(e).__name__}')
 
     def _initialize_unet3d_models(self):
         print('🔧 初始化UNet3d-PLS模型...')
         try:
             self.pls_model = UNet3d_PLS(patch_size=(32, 128, 128)).to(self.device)
         except Exception as e:
-            raise RuntimeError(f'UNet3d PLS模型初始化失败: {e}')
+            raise RuntimeError(f'UNet3d PLS模型初始化失败: {type(e).__name__}')
         print('🔧 初始化UNet3d-FAS模型...')
         try:
             self.fas_model = UNet3d_FAS().to(self.device)
         except Exception as e:
-            raise RuntimeError(f'UNet3d FAS模型初始化失败: {e}')
+            raise RuntimeError(f'UNet3d FAS模型初始化失败: {type(e).__name__}')
 
     def setup_training(self):
         print(f'🔧 设置{self.model_type.upper()}训练参数...')
@@ -228,7 +228,7 @@ class TTATrainer:
         try:
             self.pls_optimizer = optim.Adam([self.pls_model.data_prompt], lr=self.args.lr)
         except Exception as e:
-            raise RuntimeError(f'PLS优化器创建失败: {e}')
+            raise RuntimeError(f'PLS优化器创建失败: {type(e).__name__}')
         if not fas_trainable_params:
             raise RuntimeError('没有找到FAS可训练的归一化层参数，无法创建FAS优化器')
         try:
@@ -240,7 +240,7 @@ class TTATrainer:
                 fas_lr = self.args.lr * 0.1
             self.fas_optimizer = optim.Adam(fas_trainable_params, lr=fas_lr)
         except Exception as e:
-            raise RuntimeError(f'FAS优化器创建失败: {e}')
+            raise RuntimeError(f'FAS优化器创建失败: {type(e).__name__}')
         print(f'✅ {self.model_type.upper()}训练设置完成:')
         print(f'   - PLS可训练参数: {pls_trainable_count:,} 个')
         print(f'   - FAS可训练参数: {fas_trainable_count:,} 个')
@@ -276,7 +276,7 @@ class TTATrainer:
         try:
             bn_loss_value = self._compute_precise_bn_loss(valid_features, batch_idx)
         except Exception as e:
-            raise RuntimeError(f'精确BN loss计算失败: {e}')
+            raise RuntimeError(f'精确BN loss计算失败: {type(e).__name__}')
         if torch.isnan(bn_loss_value):
             raise ValueError(f'BN loss计算结果为NaN')
         if torch.isinf(bn_loss_value):
@@ -415,7 +415,7 @@ class TTATrainer:
                         current_prompt_norm = self.pls_model.data_prompt.norm().item()
                         print(f'     - Batch {batch_idx}: 提示范数={current_prompt_norm:.6f}, 有效特征={len(valid_bn_features)}')
                 except Exception as e:
-                    print(f'     - 错误：Batch {batch_idx} 处理失败: {e}')
+                    print(f'     - 错误：Batch {batch_idx} 处理失败: {type(e).__name__}')
                     continue
             if valid_batches == 0:
                 print(f'   - 警告：PLS Epoch {epoch + 1}: 没有有效批次')
@@ -499,7 +499,7 @@ class TTATrainer:
     def save_results(self, stats, model_path):
         timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
         adapted_model_path = os.path.join(self.weights_dir, f'{self.args.img}_{self.model_type}_pls_fas_tta_{timestamp}.pth')
-        torch.save({'model_type': self.model_type, 'pls_model_state_dict': self.pls_model.state_dict(), 'fas_model_state_dict': self.fas_model.state_dict(), 'data_prompt': self.pls_model.data_prompt, 'losses': {'pls': self.pls_losses, 'fas': self.fas_losses, 'joint': self.joint_losses}, 'final_prompt_norm': self.pls_model.data_prompt.norm().item(), 'config': {k: v for k, v in vars(self.args).items() if not k.endswith(('_dir', '_path', '_root', 'subfolder'))}}, adapted_model_path)
+        torch.save({'model_type': self.model_type, 'pls_model_state_dict': self.pls_model.state_dict(), 'fas_model_state_dict': self.fas_model.state_dict(), 'data_prompt': self.pls_model.data_prompt, 'losses': {'pls': self.pls_losses, 'fas': self.fas_losses, 'joint': self.joint_losses}, 'final_prompt_norm': self.pls_model.data_prompt.norm().item(), 'config': public_options(vars(self.args))}, adapted_model_path)
         report = self._generate_report(stats, timestamp)
         result_file = os.path.join(self.result_dir, f'{self.args.img}_{self.model_type}_pls_fas_tta_{timestamp}.txt')
         with open(result_file, 'w') as f:
@@ -566,7 +566,7 @@ if __name__ == '__main__':
                 success_count += 1
                 print(f'✅ {modality.upper()} {args.model_type.upper()}-TTA成功')
         except Exception as e:
-            print(f'❌ {modality.upper()} {args.model_type.upper()}-TTA失败: {e}')
-            print(f'详细错误信息:\n{traceback.format_exc()}')
+            print(f'❌ {modality.upper()} {args.model_type.upper()}-TTA失败: {type(e).__name__}')
+            print(f'详细错误信息:\n{public_traceback(e)}')
     total_time = datetime.datetime.now() - start_time
     print(f'\n{'=' * 50}\n{args.model_type.upper()}-PLS+FAS TTA总结:\n- 模型类型: {args.model_type.upper()}\n- 开始时间: {start_time.strftime('%Y-%m-%d %H:%M:%S')}\n- 总耗时: {total_time}\n- 成功测试: {success_count}/{len(args.img)}\n- 失败测试: {len(args.img) - success_count}\n- 成功率: {success_count / len(args.img) * 100:.1f}%\n{'=' * 50}\n')

@@ -25,7 +25,7 @@ def save_checkpoint(state, is_best, checkpoint_dir):
 def load_checkpoint(checkpoint_path, model, optimizer=None,
                     model_key='model_state_dict', optimizer_key='optimizer_state_dict'):
     if not os.path.exists(checkpoint_path):
-        raise IOError(f"Checkpoint '{checkpoint_path}' does not exist")
+        raise IOError("Checkpoint '<checkpoint>' does not exist")
 
     state = torch.load(checkpoint_path, map_location='cpu')
     model.load_state_dict(state[model_key])
@@ -38,7 +38,7 @@ def load_checkpoint(checkpoint_path, model, optimizer=None,
 
 def save_network_output(output_path, output, logger=None):
     if logger is not None:
-        logger.info(f'Saving network output to: {output_path}...')
+        logger.info('Saving network output to: <output>...')
     output = output.detach().cpu()[0]
     with h5py.File(output_path, 'w') as f:
         f.create_dataset('predictions', data=output, compression='gzip')

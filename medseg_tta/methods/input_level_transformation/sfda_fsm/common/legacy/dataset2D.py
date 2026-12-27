@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import torch
 import numpy as np
@@ -80,7 +81,7 @@ class MedicalImageDataset2D(Dataset):
             except ValueError:
                 continue
             if not self._is_valid_image(mask_path):
-                print(f'[Warning] Skip corrupted mask: {os.path.basename(mask_path)}')
+                print('[Warning] Skip corrupted mask: <masks>')
                 continue
             self.valid_files.append(img_file)
             matched_pairs.append((img_file, os.path.basename(mask_path)))
@@ -113,7 +114,7 @@ class MedicalImageDataset2D(Dataset):
             image = Image.open(image_path).convert('L')
             return np.asarray(image)
         except Exception as e:
-            raise ValueError(f'Cannot load image, Error: {e}')
+            raise ValueError(f'Cannot load image, Error: {type(e).__name__}')
 
     def _load_mask(self, mask_path: str) -> np.ndarray:
         try:
@@ -122,7 +123,7 @@ class MedicalImageDataset2D(Dataset):
             mask = (mask > 127).astype(np.uint8)
             return mask
         except Exception as e:
-            raise ValueError(f'Cannot load mask, Error: {e}')
+            raise ValueError(f'Cannot load mask, Error: {type(e).__name__}')
 
     def _find_mask_path(self, img_file: str) -> str:
         base_name, _ = os.path.splitext(img_file)
@@ -271,9 +272,8 @@ def main():
             print('❌ Base path does not exist')
             print('Please check if the dataset path is correct.')
     except Exception as e:
-        print(f'❌ Error during {TEST_DATASET} dataset testing: {e}')
-        import traceback
-        traceback.print_exc()
+        print(f'❌ Error during {TEST_DATASET} dataset testing: {type(e).__name__}')
+        print(public_traceback(e))
     print('\nTest completed!')
 if __name__ == '__main__':
     main()

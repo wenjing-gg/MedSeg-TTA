@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import torch
 import numpy as np
@@ -45,9 +46,9 @@ class CTDataset3D(Dataset):
         self.cache_rate = cache_rate
         self.supported_extensions = ['.nii.gz', '.nii', '.mha', '.mhd']
         if not os.path.exists(image_dir):
-            raise ValueError(f'Image directory does not exist: {os.path.basename(image_dir)}')
+            raise ValueError('Image directory does not exist: <images>')
         if not os.path.exists(mask_dir):
-            raise ValueError(f'Mask directory does not exist: {os.path.basename(mask_dir)}')
+            raise ValueError('Mask directory does not exist: <masks>')
         self.data_dicts = self._collect_data_pairs()
         if len(self.data_dicts) == 0:
             raise ValueError('No valid image-mask pairs found!')
@@ -119,7 +120,7 @@ class CTDataset3D(Dataset):
         try:
             data_dict = self.transforms(data_dict)
         except Exception as e:
-            print(f'Error applying transforms to {data_dict['image_name']}: {e}')
+            print(f'Error applying transforms to {data_dict['image_name']}: {type(e).__name__}')
             raise e
         if isinstance(data_dict, list):
             data_dict = data_dict[0]
@@ -191,11 +192,11 @@ def main():
     try:
         dataset_base_path = os.path.join(BASE_DIR, info['full_name'])
         if os.path.exists(dataset_base_path):
-            print(f'✓ Base path exists: {os.path.basename(dataset_base_path)}')
+            print('✓ Base path exists: <dataset>')
             image_dir, mask_dir = get_dataset_paths(dataset_type=TEST_DATASET, base_dir=BASE_DIR, subfolder=None)
             print(f'\nAuto-generated paths:')
-            print(f'  Image dir: {os.path.basename(image_dir)}')
-            print(f'  Mask dir: {os.path.basename(mask_dir)}')
+            print('  Image dir: <images>')
+            print('  Mask dir: <masks>')
             image_exists = os.path.exists(image_dir)
             mask_exists = os.path.exists(mask_dir)
             print(f'  Image dir exists: {image_exists}')
@@ -245,16 +246,15 @@ def main():
             else:
                 print("❌ Required directories don't exist:")
                 if not image_exists:
-                    print(f'  Missing image directory: {os.path.basename(image_dir)}')
+                    print('  Missing image directory: <images>')
                 if not mask_exists:
-                    print(f'  Missing mask directory: {os.path.basename(mask_dir)}')
+                    print('  Missing mask directory: <masks>')
         else:
-            print(f'❌ Base path does not exist: {os.path.basename(dataset_base_path)}')
+            print('❌ Base path does not exist: <dataset>')
             print('Please check if the dataset path is correct.')
     except Exception as e:
-        print(f'❌ Error during {TEST_DATASET} dataset testing: {e}')
-        import traceback
-        traceback.print_exc()
+        print(f'❌ Error during {TEST_DATASET} dataset testing: {type(e).__name__}')
+        print(public_traceback(e))
     print('\nTest completed!')
 if __name__ == '__main__':
     main()

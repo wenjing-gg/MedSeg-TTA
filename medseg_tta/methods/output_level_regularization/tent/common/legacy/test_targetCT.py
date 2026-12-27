@@ -1,8 +1,8 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import glob
 import argparse
 import datetime
-import traceback
 from typing import Tuple, Optional, Dict, List
 import numpy as np
 import nibabel as nib
@@ -59,12 +59,12 @@ class CTDataset3D(Dataset):
         self.normalize = normalize
         self.supported_extensions = ['.nii.gz', '.nii', '.mha', '.mhd']
         if not os.path.exists(image_dir):
-            raise ValueError(f'Image directory does not exist: {os.path.basename(image_dir)}')
+            raise ValueError('Image directory does not exist: <images>')
         if not os.path.exists(mask_dir):
-            raise ValueError(f'Mask directory does not exist: {os.path.basename(mask_dir)}')
+            raise ValueError('Mask directory does not exist: <masks>')
         self.data_dicts = self._collect_data_pairs()
         if len(self.data_dicts) == 0:
-            raise ValueError(f'No valid image-mask pairs found under:\n  {os.path.basename(image_dir)}\n  {os.path.basename(mask_dir)}')
+            raise ValueError('No valid image-mask pairs found under:\n  <images>\n  <masks>')
         print(f'Found {len(self.data_dicts)} valid CT image-mask pairs for {self.phase} phase')
         self.transforms = self._get_test_transforms()
 
@@ -126,7 +126,7 @@ class CTDataset3D(Dataset):
         try:
             data_dict = self.transforms(data_dict)
         except Exception as e:
-            print(f'Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {e}')
+            print(f'Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {type(e).__name__}')
             raise e
         image = data_dict['image']
         label = data_dict['label']
@@ -161,9 +161,9 @@ def test_on_target(args, device):
             model = UNet3d().to(device)
             print('已选择 UNet3d 模型架构')
         best_model_path = args.checkpoint
-        print(f'加载模型权重: {os.path.basename(best_model_path)}')
+        print('加载模型权重: <checkpoint>')
         if not os.path.exists(best_model_path):
-            raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(best_model_path)}')
+            raise FileNotFoundError('未找到预训练权重: <checkpoint>')
         checkpoint = torch.load(best_model_path, map_location=device, weights_only=False)
         if 'model_state_dict' in checkpoint:
             model.load_state_dict(checkpoint['model_state_dict'])
@@ -173,9 +173,9 @@ def test_on_target(args, device):
         image_dir, mask_dir = resolve_dirs(args.target_dir, args.image_dir, args.mask_dir)
         if not image_dir or not mask_dir:
             raise ValueError('无法解析 image_dir / mask_dir，请确认 --target_dir 或显式传入 --image_dir/--mask_dir')
-        print(f'目标数据目录: {os.path.basename(args.target_dir) if args.target_dir else 'N/A'}')
-        print(f'图像目录: {os.path.basename(image_dir)}')
-        print(f'掩码目录: {os.path.basename(mask_dir)}')
+        print('目标数据目录: <target>')
+        print('图像目录: <images>')
+        print('掩码目录: <masks>')
         target_test_loader, _ = get_ct_test_loader(image_dir=image_dir, mask_dir=mask_dir, target_dir=None, dataset_type=None, batch_size=args.batch_size, num_workers=args.num_workers, image_size=(args.image_size, args.image_size, args.image_size), spacing=args.spacing, intensity_range=args.intensity_range)
         with torch.no_grad():
             first_imgs, first_labels, *_ = next(iter(target_test_loader))
@@ -241,11 +241,11 @@ def test_on_target(args, device):
         with open(result_file, 'w') as f:
             f.write(report)
         print(report)
-        print(f'✅ 结果已保存到: {os.path.basename(result_file)}')
+        print('✅ 结果已保存到: <output>')
         return True
     except Exception as e:
         error_timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        error_msg = f'\n🔥 测试失败\n图像模态: {args.img}\n模型类型: {args.model_type}\n错误信息: {str(e)}\n追踪信息:\n{traceback.format_exc()}'
+        error_msg = f'\n🔥 测试失败\n图像模态: {args.img}\n模型类型: {args.model_type}\n错误信息: {type(e).__name__}\n追踪信息:\n{public_traceback(e)}'
         print(error_msg)
         os.makedirs(args.output_dir, exist_ok=True)
         error_log = os.path.join(args.output_dir, 'test_errors.log')

@@ -169,7 +169,7 @@ class VolumeFolderDataset(Dataset):
         self.input_channels = input_channels
         self.items = self._collect_items()
         if not self.items:
-            raise FileNotFoundError(f"No supported 3D volumes found in {self.image_dir}")
+            raise FileNotFoundError("No supported 3D volumes found in <images>")
 
     def _collect_items(self) -> list[tuple[Path, Path | None]]:
         images = []
@@ -305,12 +305,12 @@ class CTDataset3D(Dataset):
         self.positive_labels = positive_labels
         self.normalize = normalize
         if not os.path.exists(image_dir):
-            raise ValueError(f"Image directory does not exist: {image_dir}")
+            raise ValueError("Image directory does not exist: <images>")
         if not os.path.exists(mask_dir):
-            raise ValueError(f"Mask directory does not exist: {mask_dir}")
+            raise ValueError("Mask directory does not exist: <masks>")
         self.data_dicts = self._collect_data_pairs()
         if not self.data_dicts:
-            raise ValueError(f"No valid CT image-mask pairs found under:\n  {image_dir}\n  {mask_dir}")
+            raise ValueError("No valid CT image-mask pairs found under:\n  <images>\n  <masks>")
         self.transforms = self._get_test_transforms()
 
     def _collect_data_pairs(self) -> list[dict[str, str]]:
@@ -419,13 +419,13 @@ class BraTSMRIDataset(Dataset):
         self.image_size = image_size
         self.input_channels = input_channels
         if not os.path.exists(target_root):
-            raise FileNotFoundError(f"Target MRI root does not exist: {target_root}")
+            raise FileNotFoundError("Target MRI root does not exist: <target>")
         self.case_names = [
             item for item in sorted(os.listdir(target_root))
             if not item.startswith(".") and os.path.isdir(os.path.join(target_root, item))
         ]
         if not self.case_names:
-            raise ValueError(f"No BraTS-style case folders found under {target_root}")
+            raise ValueError("No BraTS-style case folders found under <target>")
         self.transforms = self._get_infer_transform()
 
     def _get_infer_transform(self):

@@ -1,9 +1,9 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 import glob
 import argparse
 import datetime
-import traceback
 from typing import Tuple, Optional, Dict, List
 import copy
 import math
@@ -142,13 +142,13 @@ class CTDataset3D(Dataset):
         self.supported_extensions = ['.nii.gz', '.nii', '.mha', '.mhd']
 
         if not os.path.exists(image_dir):
-            raise ValueError(f"Image directory does not exist: {image_dir}")
+            raise ValueError("Image directory does not exist: <images>")
         if not os.path.exists(mask_dir):
-            raise ValueError(f"Mask directory does not exist: {mask_dir}")
+            raise ValueError("Mask directory does not exist: <masks>")
 
         self.data_dicts = self._collect_data_pairs()
         if len(self.data_dicts) == 0:
-            raise ValueError(f"No valid image-mask pairs found under:\n  {image_dir}\n  {mask_dir}")
+            raise ValueError("No valid image-mask pairs found under:\n  <images>\n  <masks>")
 
         print(f"Found {len(self.data_dicts)} valid CT image-mask pairs for {self.phase} phase")
         self.transforms = self._get_test_transforms()
@@ -232,7 +232,7 @@ class CTDataset3D(Dataset):
         try:
             data_dict = self.transforms(data_dict)
         except Exception as e:
-            print(f"Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {e}")
+            print(f"Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {type(e).__name__}")
             raise e
 
         image = data_dict['image']
@@ -365,9 +365,9 @@ def test_on_target(args, device,model):
         image_dir, mask_dir = resolve_dirs(args.target_dir, args.image_dir, args.mask_dir)
         if not image_dir or not mask_dir:
             raise ValueError("无法解析 image_dir / mask_dir，请确认 --target_dir 或显式传入 --image_dir/--mask_dir")
-        print(f"目标数据目录: {args.target_dir}")
-        print(f"图像目录: {image_dir}")
-        print(f"掩码目录: {mask_dir}")
+        print("目标数据目录: <target>")
+        print("图像目录: <images>")
+        print("掩码目录: <masks>")
 
         target_test_loader, _ = get_ct_test_loader(
             image_dir=image_dir,
@@ -448,9 +448,7 @@ def test_on_target(args, device,model):
             "测试配置:",
             f"- 图像模态: {args.img}",
             f"- 模型类型: {model_name}",
-            f"- 测试数据: {args.target_dir}",
-            f"- 图像目录: {image_dir}",
-            f"- 掩码目录: {mask_dir}",
+            "- 适应输入: 目标域与源域图像（FDA）",
             "",
             "== UDA-MIMA 前景指标 ==",
         ]
@@ -470,7 +468,7 @@ def test_on_target(args, device,model):
             f.write(report)
 
         print(report)
-        print(f"✅ 结果已保存到: {result_file}")
+        print("✅ 结果已保存到: <output>")
         return True
 
     except Exception as e:
@@ -479,8 +477,8 @@ def test_on_target(args, device,model):
             f"\n🔥 测试失败\n"
             f"图像模态: {args.img}\n"
             f"模型类型: {args.model_type}\n"
-            f"错误信息: {str(e)}\n"
-            f"追踪信息:\n{traceback.format_exc()}"
+            f"错误信息: {type(e).__name__}\n"
+            f"追踪信息:\n{public_traceback(e)}"
         )
         print(error_msg)
         os.makedirs(result_dir, exist_ok=True)
@@ -574,7 +572,7 @@ def entropy_confidence_mask(logits, th=0.1):
 
 def train_on_target(args, device, epoch):
     print("\n" + "=" * 40)
-    print(f"🧪 开始在目标域上训练数据集: {os.path.basename(args.target_dir or args.image_dir)}")
+    print("🧪 开始在目标域上训练数据集: <target>")
     print("=" * 40 + "\n")
 
     weights_dir = args.checkpoint_dir
@@ -594,9 +592,9 @@ def train_on_target(args, device, epoch):
             print("已选择 UNet3d 模型架构")
 
         best_model_path = args.checkpoint
-        print(f"加载模型权重: {best_model_path}")
+        print("加载模型权重: <checkpoint>")
         if not os.path.exists(best_model_path):
-            raise FileNotFoundError(f"未找到预训练权重: {best_model_path}")
+            raise FileNotFoundError("未找到预训练权重: <checkpoint>")
 
         checkpoint = torch.load(best_model_path, map_location=device, weights_only=False)
         if "model_state_dict" in checkpoint:
@@ -612,9 +610,9 @@ def train_on_target(args, device, epoch):
         image_dir, mask_dir = resolve_dirs(args.target_dir, args.image_dir, args.mask_dir)
         if not image_dir or not mask_dir:
             raise ValueError("无法解析 image_dir / mask_dir，请确认 --target_dir 或显式传入 --image_dir/--mask_dir")
-        print(f"目标数据目录: {args.target_dir}")
-        print(f"图像目录: {image_dir}")
-        print(f"掩码目录: {mask_dir}")
+        print("目标数据目录: <target>")
+        print("图像目录: <images>")
+        print("掩码目录: <masks>")
 
         target_test_loader, _ = get_ct_test_loader(
             image_dir=image_dir,
@@ -692,7 +690,7 @@ def train_on_target(args, device, epoch):
 
         adapted_path = os.path.join(weights_dir, f"{model_tag}_tta3d_{args.dataset}_adapted_{timestamp}.pth")
         torch.save(model.state_dict(), adapted_path)
-        print(f"✅ 已保存适应后的模型权重: {adapted_path}")
+        print("✅ 已保存适应后的模型权重: <adapted checkpoint>")
 
         test_on_target(args, device, model)
 

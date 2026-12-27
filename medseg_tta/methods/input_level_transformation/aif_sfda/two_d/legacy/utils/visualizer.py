@@ -94,7 +94,7 @@ class Visualizer:
         if self.use_html:
             self.web_dir = os.path.join(opt.results_dirname, opt.name, opt.secondary_dirname, opt.phase, 'web')
             self.img_dir = os.path.join(self.web_dir, 'images')
-            logger.debug('create web directory %s...' % self.web_dir)
+            logger.debug('creating web directory')
             os.makedirs(self.img_dir, exist_ok=True)
 
     def reset(self):
@@ -103,7 +103,6 @@ class Visualizer:
     def create_visdom_server(self):
         cmd = sys.executable + ' -m visdom.server -p %d &>/dev/null &' % self.opt.display_port
         logger.info('\n\nCould not connect to Visdom server. \n Trying to start a temporary server....')
-        logger.debug('Command: %s' % cmd)
         Popen(cmd, shell=True, stdout=PIPE, stderr=PIPE)
 
     def display_current_results(self, visuals, epoch, save_result):

@@ -3,10 +3,10 @@ import numpy as np
 from PIL import Image
 
 def check_specific_mask(mask_path):
-    print(f'检查掩码文件: {os.path.basename(mask_path)}')
+    print('检查掩码文件: <masks>')
     print('=' * 60)
     if not os.path.exists(mask_path):
-        print(f'❌ 文件不存在: {os.path.basename(mask_path)}')
+        print('❌ 文件不存在: <masks>')
         return
     try:
         mask_pil = Image.open(mask_path)

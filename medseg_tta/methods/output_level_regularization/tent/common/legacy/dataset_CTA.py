@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import torch
 import nibabel as nib
@@ -20,9 +21,9 @@ class CTADataset3D(Dataset):
         self.if_flt = if_flt
         self.supported_extensions = ['.nii.gz', '.nii', '.mha', '.mhd']
         if not os.path.exists(image_dir):
-            raise ValueError(f'Image directory does not exist: {os.path.basename(image_dir)}')
+            raise ValueError('Image directory does not exist: <images>')
         if not os.path.exists(mask_dir):
-            raise ValueError(f'Mask directory does not exist: {os.path.basename(mask_dir)}')
+            raise ValueError('Mask directory does not exist: <masks>')
         self.data_dicts = self._collect_data_pairs()
         if len(self.data_dicts) == 0:
             raise ValueError('No valid image-mask pairs found!')
@@ -74,7 +75,7 @@ class CTADataset3D(Dataset):
         try:
             data_dict = self.transforms(data_dict)
         except Exception as e:
-            print(f'Error applying transforms to {data_dict.get('image_name', 'unknown')}: {e}')
+            print(f'Error applying transforms to {data_dict.get('image_name', 'unknown')}: {type(e).__name__}')
             raise e
         if isinstance(data_dict, list):
             data_dict = data_dict[0]
@@ -176,9 +177,8 @@ def main():
             break
         print('\n🎉 CTA dataset test passed!')
     except Exception as e:
-        print(f'❌ Error: {e}')
-        import traceback
-        traceback.print_exc()
+        print(f'❌ Error: {type(e).__name__}')
+        print(public_traceback(e))
     print('\nTest completed!')
 if __name__ == '__main__':
     main()

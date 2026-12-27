@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import torch
 import numpy as np
@@ -98,7 +99,7 @@ class MedicalImageDataset2D(Dataset):
         self.supported_extensions = ['.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff']
 
         if not os.path.exists(image_dir):
-            raise ValueError(f"Image directory does not exist: {image_dir}")
+            raise ValueError("Image directory does not exist: <images>")
         
         self.image_files = []
         for ext in self.supported_extensions:
@@ -106,7 +107,7 @@ class MedicalImageDataset2D(Dataset):
         self.image_files.sort()
 
         if len(self.image_files) == 0:
-            raise ValueError(f"No image files found in {image_dir}")
+            raise ValueError("No image files found in <images>")
 
         self.valid_files = []
         for img_file in self.image_files:
@@ -126,7 +127,7 @@ class MedicalImageDataset2D(Dataset):
                     break
 
         if len(self.valid_files) == 0:
-            raise ValueError(f"No valid image-mask pairs found. Image dir: {image_dir}, Mask dir: {mask_dir}")
+            raise ValueError("No valid image-mask pairs found. Image dir: <images>, Mask dir: <masks>")
 
         self.transforms = self._get_transforms()
 
@@ -151,7 +152,7 @@ class MedicalImageDataset2D(Dataset):
             image = np.array(image)
             return image
         except Exception as e:
-            raise ValueError(f"Cannot load image: {image_path}, Error: {e}")
+            raise ValueError(f"Cannot load image: <images>, Error: {type(e).__name__}")
 
     def _load_mask(self, mask_path: str) -> np.ndarray:
         try:
@@ -161,7 +162,7 @@ class MedicalImageDataset2D(Dataset):
             mask = (mask > 127).astype(np.uint8)
             return mask
         except Exception as e:
-            raise ValueError(f"Cannot load mask: {mask_path}, Error: {e}")
+            raise ValueError(f"Cannot load mask: <masks>, Error: {type(e).__name__}")
 
     def _find_mask_path(self, img_file: str) -> str:
         base_name = os.path.splitext(img_file)[0]
@@ -378,9 +379,8 @@ def main():
         shutil.rmtree(test_mask_dir)
         
     except Exception as e:
-        print(f"Error during testing: {e}")
-        import traceback
-        traceback.print_exc()
+        print(f"Error during testing: {type(e).__name__}")
+        print(public_traceback(e))
     
     print("\nTesting dataset type detection...")
     test_paths = [
@@ -390,7 +390,7 @@ def main():
     
     for path in test_paths:
         detected_type = get_dataset_type_from_path(path)
-        print(f"Path: {path} -> Type: {detected_type}")
+        print(f"Dataset type: {detected_type}")
     
     print("\nAll tests completed!")
 

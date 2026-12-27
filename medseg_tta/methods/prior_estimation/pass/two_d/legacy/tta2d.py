@@ -1,8 +1,8 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 os.environ["CUDA_VISIBLE_DEVICES"] = "1"
 import datetime
-import traceback
 from typing import Dict, List
 import pickle
 import copy
@@ -262,7 +262,7 @@ def build_test_loader(target_dir: str,
     image_dir = os.path.join(target_dir, "image")
     mask_dir = os.path.join(target_dir, "mask")
     if not (os.path.isdir(image_dir) and os.path.isdir(mask_dir)):
-        raise FileNotFoundError(f"Expect image/ & mask/ inside {target_dir}")
+        raise FileNotFoundError("Expect image/ & mask/ inside <target>")
 
     dataset = MedicalImageDataset2D(
         image_dir=image_dir,
@@ -288,7 +288,7 @@ def build_train_loader(target_dir: str,
     image_dir = os.path.join(target_dir, "image")
     mask_dir = os.path.join(target_dir, "mask")
     if not (os.path.isdir(image_dir) and os.path.isdir(mask_dir)):
-        raise FileNotFoundError(f"Expect image/ & mask/ inside {target_dir}")
+        raise FileNotFoundError("Expect image/ & mask/ inside <target>")
 
     dataset = MedicalImageDataset2D(
         image_dir=image_dir,
@@ -310,7 +310,7 @@ def build_train_loader(target_dir: str,
 
 def test_on_target(args, device, model):
     print("\n" + "=" * 40)
-    print(f"🧪 开始在目标域上测试数据集: {os.path.basename(args.target_dir)}")
+    print("🧪 开始在目标域上测试数据集: <target>")
     print("=" * 40 + "\n")
 
     result_dir = os.path.join(args.checkpoint_dir, "tta2d_results")
@@ -347,7 +347,7 @@ def test_on_target(args, device, model):
     report_lines = [
         "=" * 40,
         f"测试时间: {timestamp}",
-        f"目标数据集: {args.target_dir}",
+        "目标数据集: <target>",
         f"模型架构: {args.model_type}",
         "\n性能指标 (均值 ± 标准差):",
     ]
@@ -366,7 +366,7 @@ def test_on_target(args, device, model):
 
 def train_on_target(args, device, epoch):
     print("\n" + "=" * 40)
-    print(f"🧪 开始在目标域上训练数据集: {os.path.basename(args.target_dir)}")
+    print("🧪 开始在目标域上训练数据集: <target>")
     print("=" * 40 + "\n")
 
     result_dir = os.path.join(args.checkpoint_dir, "tta2d_results")
@@ -377,9 +377,9 @@ def train_on_target(args, device, epoch):
 
     ckpt_path = args.model_path
     if not os.path.exists(ckpt_path):
-        raise FileNotFoundError(f"未找到预训练权重: {ckpt_path}")
+        raise FileNotFoundError("未找到预训练权重: <checkpoint>")
 
-    print(f"加载模型权重: {ckpt_path}")
+    print("加载模型权重: <checkpoint>")
     checkpoint_obj = robust_torch_load(ckpt_path, map_location=device)
     state_dict = extract_state_dict(checkpoint_obj)
     model.unet.load_state_dict(state_dict, strict=True)
@@ -438,7 +438,7 @@ def train_on_target(args, device, epoch):
 
         adapted_path = os.path.join(weights_dir, f"{model_tag}_tta2d_{args.dataset}_adapted_{timestamp}.pth")
         torch.save(model.state_dict(), adapted_path)
-        print(f"✅ 已保存适应后的模型权重: {adapted_path}")
+        print("✅ 已保存适应后的模型权重: <adapted checkpoint>")
         if (i+1) % 3 == 0:
             test_on_target(args, device, model)
 
@@ -482,9 +482,9 @@ if __name__ == "__main__":
         train_on_target(args, device, epoch)
     except Exception as e:
         err_time = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        print("🔥 运行失败:", str(e))
-        traceback.print_exc()
+        print("🔥 运行失败:", type(e).__name__)
+        print(public_traceback(e))
         err_dir = os.path.join(args.checkpoint_dir, "tta2d_results")
         os.makedirs(err_dir, exist_ok=True)
         with open(os.path.join(err_dir, "tta2d_errors.log"), "a") as f:
-            f.write(f"[{err_time}] {traceback.format_exc()}\n")
+            f.write(f"[{err_time}] {public_traceback(e)}\n")

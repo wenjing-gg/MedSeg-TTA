@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 import torch.optim as optim
 import numpy as np
@@ -165,9 +165,9 @@ def test_on_target(args, device):
         return True
     except Exception as e:
         error_timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {type(e).__name__}: {e}'
+        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {type(e).__name__}'
         print(error_msg)
-        traceback.print_exc()
+        print(public_traceback(e))
         error_log = os.path.join(result_dir, 'test_errors.log')
         with open(error_log, 'a') as f:
             f.write(f'[{error_timestamp}] {error_msg}\n')

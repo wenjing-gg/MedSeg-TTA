@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 from typing import Dict, List, Tuple, Optional
 import pickle
 import torch
@@ -52,7 +52,7 @@ def build_test_loader(target_dir: str, batch_size: int, num_workers: int, image_
     image_dir = os.path.join(target_dir, 'image')
     mask_dir = os.path.join(target_dir, 'mask')
     if not (os.path.isdir(image_dir) and os.path.isdir(mask_dir)):
-        raise FileNotFoundError(f'Expect image/ & mask/ inside {os.path.basename(target_dir)}')
+        raise FileNotFoundError('Expect image/ & mask/ inside <target>')
     dataset = MedicalImageDataset2D(image_dir=image_dir, mask_dir=mask_dir, phase='test', image_size=(image_size, image_size), normalize=True)
     return DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True, drop_last=False)
 
@@ -159,7 +159,7 @@ def build_tent_model_2d(model, args):
 
 def test_on_target(args, device):
     print('\n' + '=' * 50)
-    print(f'🧪 Pure SaTTCA 2D 测试 | 目标域: {os.path.basename(args.target_dir)}')
+    print('🧪 Pure SaTTCA 2D 测试 | 目标域: <target>')
     print('=' * 50 + '\n')
     result_dir = os.path.join(args.checkpoint_dir, 'sattca2d_results')
     weights_dir = os.path.join(result_dir, 'weights')
@@ -175,8 +175,8 @@ def test_on_target(args, device):
         model = UNet2d(in_channels=1, n_classes=args.num_classes).to(device)
     ckpt_path = args.model_path
     if not os.path.exists(ckpt_path):
-        raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(ckpt_path)}')
-    print(f'加载模型权重: {os.path.basename(ckpt_path)}')
+        raise FileNotFoundError('未找到预训练权重: <checkpoint>')
+    print('加载模型权重: <checkpoint>')
     checkpoint_obj = robust_torch_load(ckpt_path, map_location=device)
     state_dict = extract_state_dict(checkpoint_obj)
     model.load_state_dict(state_dict, strict=True)
@@ -210,10 +210,10 @@ def test_on_target(args, device):
     adapted_mean = {k: float(np.mean(v)) for k, v in metric_lists.items()}
     adapted_std = {k: float(np.std(v)) for k, v in metric_lists.items()}
     timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    model_tag = os.path.splitext(os.path.basename(ckpt_path))[0]
+    model_tag = args.model_type
     adapted_path = os.path.join(weights_dir, f'{model_tag}_sattca2d_adapted_{timestamp}.pth')
     torch.save(model.state_dict(), adapted_path)
-    report_lines = ['=' * 60, f'Pure SaTTCA 2D 测试结果', f'测试时间: {timestamp}', f'目标数据集: {os.path.basename(args.target_dir)}', f'模型: {args.model_type}', f'学习率: {args.lr}', f'适应步数: {args.tent_steps}', f'图像尺寸: {args.image_size}x{args.image_size}', '', '适应后性能:']
+    report_lines = ['=' * 60, f'Pure SaTTCA 2D 测试结果', f'测试时间: {timestamp}', '目标数据集: <target>', f'模型: {args.model_type}', f'学习率: {args.lr}', f'适应步数: {args.tent_steps}', f'图像尺寸: {args.image_size}x{args.image_size}', '', '适应后性能:']
     for k in adapted_mean:
         report_lines.append(f'  {k.upper()}: {adapted_mean[k]:.4f} ± {adapted_std[k]:.4f}')
     report_lines.append('')
@@ -233,7 +233,7 @@ def test_on_target(args, device):
     df_stats.to_csv(stats_file, index=False)
     print(f'📄 详细结果: {os.path.basename(csv_file)}')
     print(f'📊 适应统计: {os.path.basename(stats_file)}')
-    print(f'🔧 适应后权重: {os.path.basename(adapted_path)}')
+    print('🔧 适应后权重: <adapted checkpoint>')
     return True
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Pure SaTTCA 2D Test-Time Adaptation')
@@ -261,5 +261,5 @@ if __name__ == '__main__':
     try:
         test_on_target(args, device)
     except Exception as e:
-        print('🔥 运行失败:', str(e))
-        traceback.print_exc()
+        print('🔥 运行失败:', type(e).__name__)
+        print(public_traceback(e))

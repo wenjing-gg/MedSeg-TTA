@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse, os, glob, datetime, traceback, pickle, warnings
 from typing import List, Tuple, Optional, Dict
 warnings.filterwarnings('ignore')
@@ -176,5 +177,5 @@ if __name__ == '__main__':
     try:
         test_once(args, dev)
     except Exception as e:
-        print(f'\n🔥 运行失败: {e}')
-        traceback.print_exc()
+        print(f'\n🔥 运行失败: {type(e).__name__}')
+        print(public_traceback(e))

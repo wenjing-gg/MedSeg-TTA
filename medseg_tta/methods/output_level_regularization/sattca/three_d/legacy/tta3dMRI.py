@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 import torch.optim as optim
 import numpy as np
@@ -167,9 +167,9 @@ def test_on_target(args, device):
             best_model_path = args.model_path
         else:
             raise ValueError(f"不支持的模型类型: {args.model_type}。请选择 'nnunet' 或 'unet3d'")
-        print(f'📦 加载模型权重: {os.path.basename(best_model_path)}')
+        print('📦 加载模型权重: <checkpoint>')
         if not os.path.exists(best_model_path):
-            raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(best_model_path)}')
+            raise FileNotFoundError('未找到预训练权重: <checkpoint>')
         model.load_state_dict(torch.load(best_model_path, map_location=device))
         for param in model.parameters():
             if param.device != device:
@@ -241,7 +241,7 @@ def test_on_target(args, device):
         filename = f'{args.model_type}_sattca_{timestamp}.pth'
         save_path = os.path.join(save_dir, filename)
         torch.save(tent_model.model.state_dict(), save_path)
-        print(f'💾 SaTTCA后模型权重已保存到: {os.path.basename(save_path)}')
+        print('💾 SaTTCA后模型权重已保存到: <adapted checkpoint>')
         result_file = os.path.join(result_dir, f'sattca_{args.img}_{timestamp}.txt')
         with open(result_file, 'w') as f:
             f.write(report)
@@ -257,7 +257,7 @@ def test_on_target(args, device):
         return True
     except Exception as e:
         error_timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {str(e)}\n追踪信息:\n{traceback.format_exc()}'
+        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {type(e).__name__}\n追踪信息:\n{public_traceback(e)}'
         print(error_msg)
         error_log = os.path.join(result_dir, 'test_errors.log')
         with open(error_log, 'a') as f:
@@ -283,7 +283,7 @@ if __name__ == '__main__':
     device = torch.device(f'cuda:{args.gpu}' if torch.cuda.is_available() else 'cpu')
     print(f'🖥️  使用设备: {device}')
     print(f'📋 使用模型: {args.model_type}')
-    print(f'📦 模型权重路径: {os.path.basename(args.model_path)}')
+    print('📦 模型权重路径: <checkpoint>')
     success_count = 0
     start_time = datetime.datetime.now()
     for idx, modality in enumerate(args.img, 1):

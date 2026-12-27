@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 from typing import Dict, List, Union, Sequence, Callable, Any
 import pickle
 import copy
@@ -196,8 +196,8 @@ if __name__ == '__main__':
         test_on_target(args, device)
     except Exception as e:
         err_time = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        print('🔥 运行失败:', str(e))
-        traceback.print_exc()
+        print('🔥 运行失败:', type(e).__name__)
+        print(public_traceback(e))
         err_dir = os.path.join(args.checkpoint_dir, 'tta2d_results')
         os.makedirs(err_dir, exist_ok=True)
         with open(os.path.join(err_dir, 'testfit2d_errors.log'), 'a') as f:

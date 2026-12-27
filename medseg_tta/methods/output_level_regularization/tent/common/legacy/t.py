@@ -1,8 +1,8 @@
+from medseg_tta.common.privacy import public_traceback
 import os
 import re
 import glob
 import gzip
-import traceback
 from typing import Dict, List, Tuple, Set
 import numpy as np
 import nibabel as nib
@@ -201,5 +201,5 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as e:
-        print(f'程序异常: {e}')
-        traceback.print_exc()
+        print(f'程序异常: {type(e).__name__}')
+        print(public_traceback(e))

@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import os
 import math
 import datetime
@@ -295,7 +296,7 @@ def train(args):
     run_id = datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     best_model_path = os.path.join(checkpoint_dir, f'unet2d_best_{dataset_type}_{run_id}.pth')
     log_file = os.path.join(checkpoint_dir, f'training_log_{dataset_type}_{run_id}.txt')
-    settings = {k: v for k, v in vars(args).items() if not k.endswith(('_dir', '_root', '_path')) and k != 'subfolder'}
+    settings = public_options(vars(args))
     best_dice = 0.0
     best_epoch = 0
     patience_counter = 0
@@ -345,6 +346,6 @@ def train(args):
             f.write(final_log_content)
         print(f'\nTraining and evaluation completed for {dataset_type} dataset!')
         print('Best model saved.')
-        print(f'Training log: {os.path.basename(log_file)}')
+        print('Training log: <output>')
     else:
         print('Warning: no best model was saved during training.')

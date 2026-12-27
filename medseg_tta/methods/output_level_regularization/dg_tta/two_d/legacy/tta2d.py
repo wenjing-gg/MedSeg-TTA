@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 from typing import Dict, List, Tuple
 import pickle
 import torch
@@ -90,13 +90,13 @@ def build_test_loader(target_dir: str, batch_size: int, num_workers: int, image_
     image_dir = os.path.join(target_dir, 'image')
     mask_dir = os.path.join(target_dir, 'mask')
     if not (os.path.isdir(image_dir) and os.path.isdir(mask_dir)):
-        raise FileNotFoundError(f'Expect image/ & mask/ inside {os.path.basename(target_dir)}')
+        raise FileNotFoundError('Expect image/ & mask/ inside <target>')
     dataset = MedicalImageDataset2D(image_dir=image_dir, mask_dir=mask_dir, phase='test', image_size=(image_size, image_size), normalize=True)
     return DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=True, drop_last=False)
 
 def test_on_target(args, device):
     print('\n' + '=' * 40)
-    print(f'🧪 2D DGTTA 测试 | 目标域: {os.path.basename(args.target_dir)}')
+    print('🧪 2D DGTTA 测试 | 目标域: <target>')
     print(f'🔧 模型类型: {args.model_type}')
     print('=' * 40 + '\n')
     result_dir = os.path.join(args.checkpoint_dir, 'tta2d_results')
@@ -110,8 +110,8 @@ def test_on_target(args, device):
         print('已选择 UNet2d 架构')
     ckpt_path = args.model_path
     if not os.path.exists(ckpt_path):
-        raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(ckpt_path)}')
-    print(f'📦 加载模型权重: {os.path.basename(ckpt_path)}')
+        raise FileNotFoundError('未找到预训练权重: <checkpoint>')
+    print('📦 加载模型权重: <checkpoint>')
     checkpoint_obj = robust_torch_load(ckpt_path, map_location=device)
     state_dict = extract_state_dict(checkpoint_obj)
     model.load_state_dict(state_dict, strict=True)
@@ -220,14 +220,14 @@ def test_on_target(args, device):
     after_mean = {k: float(np.mean(v)) for k, v in after_metrics.items()}
     after_std = {k: float(np.std(v)) for k, v in after_metrics.items()}
     timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    model_tag = os.path.splitext(os.path.basename(ckpt_path))[0]
+    model_tag = args.model_type
     adapted_path = os.path.join(weights_dir, f'{model_tag}_dgtta2d_adapted_{timestamp}.pth')
     torch.save(model.state_dict(), adapted_path)
-    print(f'✅ 已保存DGTTA适应后的模型权重: {os.path.basename(adapted_path)}')
+    print('✅ 已保存DGTTA适应后的模型权重: <adapted checkpoint>')
     print('\n' + '=' * 60)
     print('📈 DGTTA 适应前后性能对比')
     print('=' * 60)
-    report_lines = ['=' * 60, f'2D DGTTA 测试报告', f'测试时间: {timestamp}', f'目标数据集: {os.path.basename(args.target_dir)}', f'模型架构: {args.model_type}', f'适应步数: {args.adapt_steps}', f'学习率: {args.lr}', f'冻结策略: {'BN统计量' + (' + 其他参数' if args.freeze_other else '')}', '', '性能指标对比 (均值 ± 标准差):', '指标名称        适应前              适应后              提升', '-' * 60]
+    report_lines = ['=' * 60, f'2D DGTTA 测试报告', f'测试时间: {timestamp}', '目标数据集: <target>', f'模型架构: {args.model_type}', f'适应步数: {args.adapt_steps}', f'学习率: {args.lr}', f'冻结策略: {'BN统计量' + (' + 其他参数' if args.freeze_other else '')}', '', '性能指标对比 (均值 ± 标准差):', '指标名称        适应前              适应后              提升', '-' * 60]
     improvements = {}
     for k in before_metrics:
         before_val = before_mean[k]
@@ -288,9 +288,9 @@ if __name__ == '__main__':
         test_on_target(args, device)
     except Exception as e:
         err_time = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        print('🔥 运行失败:', str(e))
-        traceback.print_exc()
+        print('🔥 运行失败:', type(e).__name__)
+        print(public_traceback(e))
         err_dir = os.path.join(args.checkpoint_dir, 'tta2d_results')
         os.makedirs(err_dir, exist_ok=True)
         with open(os.path.join(err_dir, 'dgtta2d_errors.log'), 'a', encoding='utf-8') as f:
-            f.write(f'[{err_time}] {traceback.format_exc()}\n')
+            f.write(f'[{err_time}] {public_traceback(e)}\n')

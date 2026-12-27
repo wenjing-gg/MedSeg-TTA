@@ -1,8 +1,8 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import glob
 import datetime
-import traceback
 from typing import Tuple, Optional, Dict, List
 import numpy as np
 import nibabel as nib
@@ -73,12 +73,12 @@ class CTDataset3D(Dataset):
         self.positive_labels = positive_labels or [1]
         self.supported_extensions = ['.nii.gz', '.nii', '.mha', '.mhd']
         if not os.path.exists(image_dir):
-            raise ValueError(f'Image directory does not exist: {os.path.basename(image_dir)}')
+            raise ValueError('Image directory does not exist: <images>')
         if not os.path.exists(mask_dir):
-            raise ValueError(f'Mask directory does not exist: {os.path.basename(mask_dir)}')
+            raise ValueError('Mask directory does not exist: <masks>')
         self.data_dicts = self._collect_data_pairs()
         if len(self.data_dicts) == 0:
-            raise ValueError(f'No valid image-mask pairs found under:\n  {os.path.basename(image_dir)}\n  {os.path.basename(mask_dir)}')
+            raise ValueError('No valid image-mask pairs found under:\n  <images>\n  <masks>')
         print(f'Found {len(self.data_dicts)} valid CT image-mask pairs for {self.phase} phase')
         self.transforms = self._get_test_transforms()
 
@@ -136,7 +136,7 @@ class CTDataset3D(Dataset):
         try:
             data_dict = self.transforms(data_dict)
         except Exception as e:
-            print(f'Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {e}')
+            print(f'Error applying transforms to {data_dict.get('image_name', '<unknown>')}: {type(e).__name__}')
             raise e
         image = data_dict['image']
         label = data_dict['label']
@@ -261,9 +261,9 @@ def test_on_target(args, device):
     try:
         model = get_model(args.model_type, device)
         model_path = args.model_path
-        print(f'📦 加载模型权重: {os.path.basename(model_path)}')
+        print('📦 加载模型权重: <checkpoint>')
         if not os.path.exists(model_path):
-            raise FileNotFoundError(f'未找到模型权重文件: {os.path.basename(model_path)}')
+            raise FileNotFoundError('未找到模型权重文件: <checkpoint>')
         state = torch.load(model_path, map_location=device, weights_only=False)
         if isinstance(state, dict) and 'model_state_dict' in state:
             model.load_state_dict(state['model_state_dict'])
@@ -348,8 +348,8 @@ def test_on_target(args, device):
         print(f'✅ 结果已保存: {os.path.basename(out_path)}')
         return True
     except Exception as e:
-        print(f'❌ 测试失败: {str(e)}')
-        traceback.print_exc()
+        print(f'❌ 测试失败: {type(e).__name__}')
+        print(public_traceback(e))
         return False
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='CT 模态的一致性 TTA（保持算法主题逻辑不变）')

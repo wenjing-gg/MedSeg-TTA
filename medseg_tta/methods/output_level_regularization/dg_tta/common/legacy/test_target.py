@@ -1,7 +1,7 @@
+from medseg_tta.common.privacy import public_traceback
 import argparse
 import os
 import datetime
-import traceback
 import torch
 from tqdm import tqdm
 from nnunet import PlainConvUNet
@@ -28,7 +28,7 @@ def test_on_target(args, device):
         model = PlainConvUNet(1, 6, (32, 64, 125, 256, 320, 320), nn.Conv3d, 3, (1, 2, 2, 2, 2, 2), (2, 2, 2, 2, 2, 2), 4, (2, 2, 2, 2, 2), False, nn.BatchNorm3d, None, None, None, nn.ReLU, deep_supervision=True).to(device)
         best_model_path = args.model_path.replace('{img}', args.img)
         if not os.path.exists(best_model_path):
-            raise FileNotFoundError(f'未找到预训练权重: {os.path.basename(best_model_path)}')
+            raise FileNotFoundError('未找到预训练权重: <checkpoint>')
         model.load_state_dict(torch.load(best_model_path, map_location=device))
         model.eval()
         _, target_test_loader = get_data_loader(source_root=args.source_root, target_root=args.target_root, batch_train=args.batch_test, batch_test=args.batch_test, nw=args.num_workers, img=args.img, mode='source_to_target')
@@ -55,7 +55,7 @@ def test_on_target(args, device):
         return True
     except Exception as e:
         error_timestamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {str(e)}\n追踪信息:\n{traceback.format_exc()}'
+        error_msg = f'\n🔥 测试失败: {args.img}\n错误信息: {type(e).__name__}\n追踪信息:\n{public_traceback(e)}'
         print(error_msg)
         error_log = os.path.join(args.checkpoint_dir, 'test_errors.log')
         with open(error_log, 'a') as f:

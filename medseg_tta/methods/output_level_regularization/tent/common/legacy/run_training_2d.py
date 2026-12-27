@@ -26,32 +26,32 @@ def main():
         args.dataset_type = dataset_type
         print(f'\n{'=' * 60}')
         print(f'Starting training for dataset: {dataset_type}')
-        print(f'Checkpoint directory: {os.path.basename(args.checkpoint_dir)}')
+        print('Checkpoint directory: <output>')
         print(f'{'=' * 60}\n')
         if not os.path.exists(args.base_dir):
-            print(f'Error: Base directory not found: {os.path.basename(args.base_dir)}')
+            print('Error: Base directory not found: <dataset>')
             continue
         from dataset2D import get_dataset_paths
         try:
             image_dir, mask_dir = get_dataset_paths(args.dataset_type, args.base_dir, args.subfolder)
             print(f'Dataset paths resolved:')
-            print(f'  Image directory: {os.path.basename(image_dir)}')
-            print(f'  Mask directory: {os.path.basename(mask_dir)}')
+            print('  Image directory: <images>')
+            print('  Mask directory: <masks>')
             if not os.path.exists(image_dir):
-                print(f'Error: Image directory not found: {os.path.basename(image_dir)}')
+                print('Error: Image directory not found: <images>')
                 continue
             if not os.path.exists(mask_dir):
-                print(f'Error: Mask directory not found: {os.path.basename(mask_dir)}')
+                print('Error: Mask directory not found: <masks>')
                 continue
             image_files = [f for f in os.listdir(image_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff'))]
             mask_files = [f for f in os.listdir(mask_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff'))]
             print(f'  Found {len(image_files)} image files')
             print(f'  Found {len(mask_files)} mask files')
             if len(image_files) == 0:
-                print(f'Error: No image files found in {os.path.basename(image_dir)}')
+                print('Error: No image files found in <images>')
                 continue
             if len(mask_files) == 0:
-                print(f'Error: No mask files found in {os.path.basename(mask_dir)}')
+                print('Error: No mask files found in <masks>')
                 continue
         except ValueError as e:
             print(f'Error: {e}')

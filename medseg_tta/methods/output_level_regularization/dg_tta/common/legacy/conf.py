@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import argparse
 import os
 import sys
@@ -95,4 +96,4 @@ def load_cfg_fom_args(description='Config options.'):
     logger = logging.getLogger(__name__)
     version = [torch.__version__, torch.version.cuda, torch.backends.cudnn.version()]
     logger.info('PyTorch Version: torch={}, cuda={}, cudnn={}'.format(*version))
-    logger.info({k: v for k, v in cfg.items() if not k.endswith('_DIR')})
+    logger.info(public_options(cfg))

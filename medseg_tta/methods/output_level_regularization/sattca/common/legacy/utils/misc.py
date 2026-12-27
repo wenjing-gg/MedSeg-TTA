@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import os
 import torch
 from colorama import Fore
@@ -20,8 +21,8 @@ def my_makedir(name):
         pass
 
 def print_args(opt):
-    for arg in vars(opt):
-        print('%s %s' % (arg, getattr(opt, arg)))
+    for arg, value in public_options(vars(opt)).items():
+        print('%s %s' % (arg, value))
 
 def mean(ls):
     return sum(ls) / len(ls)

@@ -230,7 +230,7 @@ def train_student(config, train_loader, valid_loader, model_path, output_dir):
     st_model = UNet3d(config).to(device)
     
     st_model.load_state_dict(torch.load(model_path, map_location=device))
-    print(f"Loaded pre-trained model from {model_path}")
+    print("Loaded pre-trained model from <checkpoint>")
     
     class_weights = torch.tensor([0.05, 2.0, 0.1, 0.5], device=device)
     criterion = CombinedLoss(

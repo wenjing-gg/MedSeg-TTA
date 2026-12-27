@@ -19,7 +19,7 @@ def convert_unlabeled_list(csv_list, r=1):
     img_pair_list = list()
     print('******csv-list', csv_list)
     for csv_file in csv_list:
-        print('******csv-file', csv_file)
+        print('Reading dataset CSV')
         with open(csv_file, 'r') as f:
             img_in_csv = f.read().split('\n')[1:-1]
         img_pair_list += img_in_csv

@@ -1,3 +1,4 @@
+from medseg_tta.common.privacy import public_options
 import argparse
 import json
 from pathlib import Path
@@ -104,7 +105,7 @@ def run(modality):
     (args.out / "config.json").write_text(
         json.dumps(
             dict(
-                vars(args),
+                public_options(vars(args)),
                 variant="SF-DANN",
                 modality=modality,
                 seed=42,
