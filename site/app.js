@@ -1,572 +1,397 @@
-(async function bootstrap() {
-  const state = {
-    data: null,
-    view: "modalities",
-    modality: "RFP",
-    sortBy: "dice"
-  };
+"use strict";
 
-  const paradigmOrder = [
-    "input_level_transformation",
-    "feature_level_alignment",
-    "output_level_regularization",
-    "prior_estimation"
+const $ = id => document.getElementById(id);
+const icon = name => '<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#' + name + '"></use></svg>';
+const narrow = window.matchMedia("(max-width: 1250px)");
+const metrics = { dice: "Dice", hd95: "HD95", ji: "JI", sen: "Sen", ppv: "PPV" };
+const modalities = {
+  RFP: ["Fundus photography", 7],
+  PATH: ["Histopathology", 9],
+  DER: ["Dermoscopy", 10],
+  CXR: ["Chest X-ray", 11],
+  CT: ["Computed tomography", 6],
+  MRI: ["Magnetic resonance", 5],
+  US: ["Ultrasound", 8]
+};
+const figures = [
+  ["Framework", "framework", 4, "The source model is trained with a common backbone and preprocessing policy, then adapted and evaluated on the target dataset."],
+  ["Paradigms", "paradigm", 1, "The four paradigms are input-level transformation, feature-level alignment, output-level regularization and prior estimation."],
+  ["Datasets", "dataset", 2, "The seven source and target pairs, sample distributions and preprocessing steps. The inner ring shows source samples and the outer ring shows target samples."],
+  ["Distributions", "domain", 3, "Feature distributions for the seven tasks. Red indicates source samples and blue indicates target samples."]
+];
+const state = { view: "modalities", modality: "RFP", region: "all", sort: "dice" };
+let data;
+let groups;
+let csvRows;
+
+const fmt = (n, key) => Number(n).toFixed(key === "hd95" ? 2 : 4);
+const direction = key => key === "hd95" ? "↓" : "↑";
+const rankClass = rank => rank <= 3 ? "rank-" + rank : "";
+const esc = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+function rankMap(values, key) {
+  const ordered = values.slice().sort((a, b) => key === "hd95" ? a - b : b - a);
+  return values.map(value => ordered.indexOf(value) + 1);
+}
+
+function score(row, key, region) {
+  const value = row[key];
+  if (typeof value === "number") return value;
+  if (region !== "all") return value[region];
+  const parts = Object.values(value);
+  return parts.reduce((sum, v) => sum + Math.round(v * 10000), 0) / (10000 * parts.length);
+}
+
+function legend(overview = false) {
+  return `<div class="legend" aria-label="Rank key">
+    <span><i class="rank-1"></i>1st</span>
+    <span><i class="rank-2"></i>2nd</span>
+    <span><i class="rank-3"></i>3rd</span>
+    ${overview ? "" : '<span><i class="down"></i>Below target Dice</span>'}
+  </div>`;
+}
+
+function modalityButtons() {
+  $("dataset-selector").innerHTML = Object.keys(data.modalityLeaderboards).map(key =>
+    `<button type="button" data-modality="${key}" aria-pressed="${state.modality === key}" title="${modalities[key][0]}" aria-label="${key} ${modalities[key][0]}">
+      <b>${key}</b><span>${modalities[key][0]}</span>
+    </button>`
+  ).join("");
+}
+
+function datasetHeader(m, keys) {
+  const { modality, region } = state;
+  const regionSwitch = m.regional ? `<div class="switch" role="group" aria-label="Tumor region">
+    ${["all", ...m.regions].map(r => `<button type="button" data-region="${r}" aria-pressed="${r === region}">${r === "all" ? "All regions" : r}</button>`).join("")}
+  </div>` : "";
+  return `<div class="task">
+    <div class="task-meta">
+      <h3>${esc(m.task)}</h3>
+      <span class="dimension">${m.dimension}</span>
+      <span class="transfer">${esc(m.source)} ${icon("arrow-right")} ${esc(m.target)}</span>
+      <span>${esc(m.targetSize)}</span>
+      <span>${m.domainShift} shift (−${m.diceDropPercent.toFixed(1)}% ${m.regional ? "mean Dice across regions" : "Dice"})</span>
+    </div>
+    <button class="text-action" type="button" data-sample="${modality}">${icon("photo")}View samples</button>
+  </div>
+  <div class="table-tools">
+    <div class="options">
+      <div class="switch sorting" role="group" aria-label="Sort by">
+        <span>Rank by</span>
+        ${keys.map(key => `<button type="button" data-sort="${key}" aria-pressed="${state.sort === key}">${metrics[key]} ${direction(key)}</button>`).join("")}
+      </div>
+      ${regionSwitch}
+    </div>
+    ${legend()}
+  </div>
+  ${m.regional ? `<p class="regional-note">${region === "all" ? "Ranks and Δ Dice use the mean of ET, TC and WT. Highlights are per region." : "Ranks, highlights and Δ Dice refer to " + { ET: "the enhancing tumor (ET)", TC: "the tumor core (TC)", WT: "the whole tumor (WT)" }[region] + "."}</p>` : ""}`;
+}
+
+function methodName(method) {
+  const meta = data.methods[method];
+  const group = data.paradigms[meta.paradigm];
+  return `<div class="method">
+    <a class="name" href="${esc(data.meta.repositoryUrl)}/tree/main/${esc(meta.codePath)}" title="Open ${esc(method)} code on GitHub" target="_blank" rel="noreferrer">${esc(method)}</a>
+    <a class="venue" href="${esc(meta.paperUrl)}" title="Read the ${esc(method)} paper" target="_blank" rel="noreferrer">${esc(meta.venue)} ${esc(meta.ref)}</a>
+    <span class="small-group" title="${esc(group.label)}"><span class="symbol" aria-label="${esc(group.label)}">${group.symbol}</span><span class="small-label">${esc(group.shortLabel)}</span></span>
+  </div>`;
+}
+
+function metricCell(row, column, rank) {
+  const { key, region } = column;
+  const mean = fmt(score(row, key, region), key);
+  const std = fmt(score(row.std, key, region), key);
+  return `<td class="metric ${rankClass(rank)}${column.first ? " first" : ""}">
+    ${rank <= 3 ? `<span class="sr">Rank ${rank}: </span>` : ""}<span class="mean">${mean}</span><span class="sd">±${std}</span>
+  </td>`;
+}
+
+function renderDataset() {
+  const { modality, region, sort } = state;
+  const m = data.modalityLeaderboards[modality];
+  const all = m.regional && region === "all";
+  const groupedHeader = all && !narrow.matches;
+  const regions = all ? m.regions : [region];
+  const keys = Object.keys(metrics).filter(k => k in m.baseline.target);
+  const columns = regions.flatMap(r => keys.map((key, i) => ({ key, region: r, first: all && i === 0 })));
+  const rows = Object.entries(m.methods).map(([method, values]) => ({ method, values }));
+  const ranks = rankMap(rows.map(row => score(row.values, sort, region)), sort);
+  rows.forEach((row, i) => { row.rank = ranks[i]; });
+  rows.sort((a, b) => a.rank - b.rank);
+  columns.forEach(c => {
+    c.ranks = rankMap(rows.map(row => score(row.values, c.key, c.region)), c.key);
+  });
+  const reference = score(m.baseline.target, "dice", region);
+  const headings = columns.map(c => {
+    const active = c.key === sort;
+    const aria = active && !all ? ` aria-sort="${sort === "hd95" ? "ascending" : "descending"}"` : "";
+    return `<th scope="col" class="number${active ? " sorted" : ""}${c.first ? " first" : ""}"${aria}>
+      <button type="button" data-sort="${c.key}" data-region-key="${c.region}" title="Rank by ${all ? "mean " : ""}${metrics[c.key]}">${all ? `<span class="region-tag">${c.region}</span>` : ""}${metrics[c.key]} ${direction(c.key)}</button>
+    </th>`;
+  }).join("");
+  const leading = `<th scope="col" class="frozen" rowspan="${groupedHeader ? 2 : 1}"><div class="name-head"><span>Rank</span> Method</div></th>
+    <th class="group" scope="col" rowspan="${groupedHeader ? 2 : 1}">Paradigm</th>`;
+  const deltaHead = `<th class="number delta" scope="col" rowspan="${groupedHeader ? 2 : 1}" title="Dice minus target Dice without adaptation">Δ Dice</th>`;
+  const header = groupedHeader
+    ? `<tr>${leading}${regions.map(r => `<th class="region first" scope="colgroup" colspan="${keys.length}">${r}</th>`).join("")}${deltaHead}</tr><tr>${headings}</tr>`
+    : `<tr>${leading}${headings}${deltaHead}</tr>`;
+  const baselines = [["Source domain", m.baseline.intra], ["Target (no TTA)", m.baseline.target]];
+  const base = baselines.map(([label, values]) => `<tr>
+      <th class="frozen" scope="row">${label}</th><td class="group">Baseline</td>
+      ${columns.map(c => metricCell(values, c)).join("")}<td class="delta">-</td>
+    </tr>`).join("");
+  const entries = rows.map(({ method, rank, values }, i) => {
+    const group = data.paradigms[data.methods[method].paradigm];
+    const diff = Number((score(values, "dice", region) - reference).toFixed(4));
+    const signed = (diff > 0 ? "+" : "") + diff.toFixed(4);
+    return `<tr class="${diff < 0 ? "below" : ""}">
+      <th class="frozen" scope="row"><div class="method-cell">
+        <span class="position ${rankClass(rank)}">${rank}</span>${methodName(method)}
+      </div></th>
+      <td class="group" title="${esc(group.label)}"><span aria-hidden="true">${group.symbol}</span> ${esc(group.shortLabel)}</td>
+      ${columns.map(c => metricCell(values, c, c.ranks[i])).join("")}
+      <td class="delta ${diff > 0 ? "gain" : ""}">${signed.replace("-", "−")}</td>
+    </tr>`;
+  }).join("");
+
+  const table = `<div class="scroll" role="region" aria-label="${modality} rankings" tabindex="0">
+      <table class="results${all ? " regional" : ""}">
+        <caption class="sr">${modality} segmentation: ranked by ${all ? "mean " : ""}${metrics[sort]}. Ties share a rank.</caption>
+        <thead>${header}</thead>
+        <tbody class="baselines">${base}</tbody>
+        <tbody>${entries}</tbody>
+      </table>
+    </div>`;
+  $("dataset-detail").innerHTML = datasetHeader(m, keys) + table +
+    `<p class="footnote">Δ Dice is the difference from the unadapted target Dice. Ties share a rank. Method names link to code, venues to papers.</p>`;
+  const valuesFor = values => columns.flatMap(c => [fmt(score(values, c.key, c.region), c.key), fmt(score(values.std, c.key, c.region), c.key)]);
+  csvRows = [
+    ["Modality", "Rank by " + (all ? "mean " : "") + metrics[sort], "Method", "Paradigm", ...columns.flatMap(c => {
+      const label = (m.regional ? c.region + " " : "") + metrics[c.key];
+      return [label, label + " SD"];
+    }), "Delta Dice"],
+    ...baselines.map(([label, values]) => [modality, "", label, "", ...valuesFor(values), ""]),
+    ...rows.map(({method, rank, values}) => [modality, rank, method, data.paradigms[data.methods[method].paradigm].label, ...valuesFor(values), fmt(score(values, "dice", region) - reference, "dice")])
   ];
-  const viewIds = new Set(["overview", "modalities"]);
-  const modalityMetricLabels = {
-    dice: "Dice ↑",
-    hd95: "HD95 ↓",
-    ji: "JI ↑",
-    sen: "Sen ↑",
-    ppv: "PPV ↑"
+}
+
+function renderOverview() {
+  const keys = ["dice", "hd95"];
+  const fields = keys.map(key => `<th scope="col">${metrics[key]} ${direction(key)}</th>`).join("");
+  csvRows = [["Shift", "Modality", "Dice drop (%)", ...["Source","Target (no TTA)", ...groups.map(g => data.paradigms[g].label)].flatMap(label => keys.map(k => label + " " + metrics[k]))]];
+  const cells = row => {
+    const {modality, scores, crossDomain} = row;
+    const drop = data.modalityLeaderboards[modality].diceDropPercent.toFixed(1);
+    const ranks = keys.map(k => rankMap(groups.map(g => scores[g][k]), k));
+    csvRows.push([row.domainShift, modality, drop, ...["intra", "target"].flatMap(side => keys.map(k => fmt(crossDomain[k][side], k))), ...groups.flatMap(g => keys.map(k => fmt(scores[g][k], k)))]);
+    return `<tr>
+      <th scope="row" class="frozen"><a href="#modalities" data-open="${modality}">${modality} ${icon("arrow-up-right")}</a><small>−${drop}%</small></th>
+      ${keys.map(k => `<td class="transition"><span>${fmt(crossDomain[k].intra,k)}</span> → ${fmt(crossDomain[k].target,k)}</td>`).join("")}
+      ${groups.map((g,i) => keys.map((k,j) => `<td class="${j === 0 ? "first " : ""}${rankClass(ranks[j][i])}"><span class="sr">Rank ${ranks[j][i]}: </span>${fmt(scores[g][k],k)}</td>`).join("")).join("")}
+    </tr>`;
   };
+  $("overview-panel").innerHTML = `<div class="overview-intro">
+    <p>Each paradigm averages five methods. MRI gives equal weight to ET, TC and WT. A drop in Dice of 10% or more before adaptation defines a strong shift.</p>${legend(true)}
+  </div>` + ["Strong","Mild"].map(shift => `<section class="shift">
+    <h3>${shift} domain shift</h3>
+    <div class="scroll" role="region" aria-label="${shift} domain shift" tabindex="0">
+      <table class="summary">
+        <caption class="sr">Paradigm averages for ${shift.toLowerCase()} domain shift</caption>
+        <thead>
+          <tr><th scope="col" rowspan="2" class="frozen">Modality</th>
+            <th colspan="2" scope="colgroup">Source → Target (no TTA)</th>
+            ${groups.map(key => `<th scope="colgroup" colspan="2" class="first" title="${esc(data.paradigms[key].label)}">${esc(data.paradigms[key].shortLabel)}</th>`).join("")}
+          </tr>
+          <tr>${fields.repeat(groups.length + 1)}</tr>
+        </thead>
+        <tbody>${data.paradigmOverview.filter(row => row.domainShift === shift).map(cells).join("")}</tbody>
+      </table>
+    </div>
+  </section>`).join("");
+}
+
+function render() {
+  const overview = state.view === "overview";
+  $("overview-panel").hidden = !overview;
+  $("modalities-panel").hidden = overview;
+  $("view-title").textContent = overview ? "Paradigm overview" : "Dataset rankings";
+  $("std-label").hidden = overview;
+  $("csv").title = overview ? "Download paradigm scores" : "Download results with standard deviations";
+  highlightSection(state.view);
+  if (overview) {
+    renderOverview();
+  } else {
+    document.querySelectorAll("[data-modality]").forEach(button => {
+      button.setAttribute("aria-pressed", button.dataset.modality === state.modality);
+    });
+    renderDataset();
+  }
+}
+
+function highlightSection(active) {
+  document.querySelectorAll(".views a").forEach(link => {
+    if (link.hash === "#" + active) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+function selectModality(key) {
+  state.modality = key;
+  state.region = "all";
+  if (!(state.sort in data.modalityLeaderboards[key].baseline.target)) state.sort = "dice";
+}
+
+function syncView() {
+  const hash = location.hash.slice(1);
+  if (!["overview","modalities"].includes(hash)) return;
+  state.view = hash;
+  render();
+  $("results").scrollIntoView({ block: "start" });
+}
+
+function exportCSV() {
+  const csv = csvRows.map(row => row.map(cell => '"' + String(cell).replaceAll('"', '""') + '"').join(",")).join("\r\n");
+  const link = document.createElement("a");
+  const view = state.view === "overview" ? "paradigms" :
+    [state.modality, state.region === "all" ? "" : state.region, state.sort].filter(Boolean).join("-");
+  link.download = "MedSeg-TTA-" + view + ".csv";
+  link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function showPlate(index) {
+  const [title, key, n, caption] = figures[index];
+  const src = "./assets/" + key + ".webp";
+  document.querySelectorAll("[data-plate]").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.plate === String(index));
+  });
+  $("plate").innerHTML = `<button type="button" data-zoom="${index}" aria-label="Enlarge ${title} figure">
+      <img src="${src}" alt="${caption}" loading="lazy">${icon("maximize")}
+    </button>
+    <figcaption><b>Fig. ${n}.</b> ${caption}</figcaption>`;
+}
+
+function preview({ sample, zoom }) {
+  let src, url, title, label;
+  if (sample) {
+    const m = data.modalityLeaderboards[sample];
+    title = `Fig. ${modalities[sample][1]}. ${m.task}: ${m.source} → ${m.target}`;
+    src = url = `./assets/figures/${sample}.png`;
+    label = "Open original";
+  } else {
+    const [name, key, n] = figures[Number(zoom)];
+    title = `Fig. ${n}. ${name}`;
+    src = key === "framework" || key === "paradigm" ? "./assets/" + key + ".png?v=report-1" : $("plate").querySelector("img").src;
+    url = `https://github.com/wenjing-gg/MedSeg-TTA/blob/main/fig/${key}.pdf`;
+    label = "Open PDF";
+  }
+  $("figure-title").textContent = title;
+  $("viewer-content").innerHTML = `<img src="${esc(src)}" alt="${esc(title)}">
+    <a class="text-action" href="${esc(url)}" target="_blank" rel="noreferrer">${label} ${icon("arrow-up-right")}</a>`;
+  $("viewer").showModal();
+}
+
+function revealSortedColumn(scroll, previousX, fromHeader) {
+  scroll.scrollLeft = previousX;
+  if (fromHeader) return;
+  const columns = Array.from(scroll.querySelectorAll("th.sorted"));
+  const left = scroll.getBoundingClientRect().left + scroll.querySelector("th.frozen").offsetWidth;
+  const right = scroll.getBoundingClientRect().right;
+  const visible = columns.some(th => {
+    const box = th.getBoundingClientRect();
+    return box.left >= left && box.right <= right;
+  });
+  if (!visible) {
+    const closest = columns.reduce((a, b) =>
+      Math.abs(a.getBoundingClientRect().left - left) < Math.abs(b.getBoundingClientRect().left - left) ? a : b);
+    scroll.scrollLeft += closest.getBoundingClientRect().left - left;
+  }
+}
+
+function setup() {
+  const prefersDark = matchMedia("(prefers-color-scheme: dark)");
+  const root = document.documentElement;
+  root.dataset.theme = prefersDark.matches ? "dark" : "light";
+  document.querySelector(".theme").addEventListener("click", () => {
+    const dark = root.dataset.theme === "dark";
+    root.dataset.theme = dark ? "light" : "dark";
+  });
+  $("plate-picker").innerHTML = figures.map(([title],i) => `<button type="button" data-plate="${i}">${title}</button>`).join("");
+  showPlate(0);
+  $("std").addEventListener("change", event => {
+    $("results").classList.toggle("hide-sd", !event.target.checked);
+  });
+  $("csv").addEventListener("click", exportCSV);
+  document.addEventListener("click", event => {
+    const control = event.target.closest("button, a");
+    if (!control) return;
+    const opts = control.dataset;
+    if (opts.dialog) $(opts.dialog).showModal();
+    if (opts.plate !== undefined) showPlate(Number(opts.plate));
+    if (opts.zoom !== undefined || opts.sample) preview(opts);
+    if (!data) return;
+    if (opts.viewLink || opts.open) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (opts.open) selectModality(opts.open);
+      if (location.hash !== control.hash) history.pushState(null, "", control.hash);
+      syncView();
+      if (opts.open) $("results").focus({ preventScroll: true });
+    }
+    if (opts.modality) {
+      selectModality(opts.modality);
+      render();
+      revealSortedColumn($("dataset-detail").querySelector(".scroll"), 0, false);
+    }
+    if (opts.sort || opts.region) {
+      const scroll = $("dataset-detail").querySelector(".scroll");
+      const previousX = scroll.scrollLeft;
+      const tag = opts.sort ? "data-sort" : "data-region";
+      const block = control.closest("thead") ? "thead" : ".options";
+      if (opts.sort) state.sort = opts.sort;
+      else state.region = opts.region;
+      renderDataset();
+      revealSortedColumn($("dataset-detail").querySelector(".scroll"), opts.sort ? previousX : 0, block === "thead");
+      const qualifier = opts.regionKey ? `[data-region-key="${opts.regionKey}"]` : "";
+      document.querySelector(`${block} [${tag}="${opts.sort || opts.region}"]${qualifier}`)?.focus({preventScroll:true});
+    }
+  });
+}
+
+async function init() {
+  setup();
   try {
-    const response = await fetch(document.getElementById("data-link").href);
-    if (!response.ok) {
-      throw new Error("Unable to load leaderboard.json");
+    const response = await fetch($("data-link").href);
+    if (!response.ok) throw new Error("Data unavailable");
+    data = await response.json();
+    groups = Object.keys(data.paradigms);
+    const totals = [Object.keys(data.methods).length, Object.keys(data.modalityLeaderboards).length, groups.length];
+    $("stats").querySelectorAll("b").forEach((el, i) => { el.textContent = totals[i]; });
+    $("footer-updated").textContent = `Tables 4 to 11 · Updated ${data.meta.updated}`;
+    modalityButtons();
+    $("loading").hidden = true;
+    $("csv").disabled = false;
+    if (["#modalities","#overview"].includes(location.hash)) syncView();
+    else {
+      render();
+      if (location.hash === "#figures") $("figures").scrollIntoView();
     }
-
-    state.data = await response.json();
-    initializeStaticContent(state);
-    bindViewTabs(state);
-    bindJumpLinks(state);
-    syncViewWithHash(state);
-    renderAll(state);
-    if (window.location.hash === "#" + state.view) {
-      document.getElementById(state.view).scrollIntoView({ behavior: "instant" });
-    }
+    window.addEventListener("hashchange", syncView);
+    narrow.addEventListener("change", () => {
+      if (state.view === "modalities" && state.modality === "MRI" && state.region === "all") renderDataset();
+    });
+    const observer = new IntersectionObserver(([entry]) => {
+      highlightSection(entry.isIntersecting ? "figures" : state.view);
+    }, { rootMargin: "0px 0px -35% 0px" });
+    observer.observe($("figures"));
   } catch (error) {
-    renderError(error);
+    console.error(error);
+    data = null;
+    $("loading").hidden = false;
+    $("loading").innerHTML = 'Unable to load the rankings. <a href="">Try again</a>';
+    $("csv").disabled = true;
   }
+}
 
-  function renderError(error) {
-    const main = document.querySelector(".page");
-    main.innerHTML = `
-      <section class="band">
-        <h1 class="hero__title">Could not load benchmark data.</h1>
-        <p class="hero__lede">${escapeHtml(String(error.message || error))}</p>
-      </section>
-    `;
-  }
-
-  function initializeStaticContent(stateRef) {
-    const { data } = stateRef;
-    document.title = data.meta.title;
-    document.getElementById("hero-lede").textContent = data.meta.subtitle;
-    document.getElementById("footer-updated").textContent = `Updated ${data.meta.updated} · Revised benchmark, Tables 4–11`;
-
-    const stats = [
-      { value: Object.keys(data.modalityLeaderboards).length, label: "Modalities" },
-      { value: paradigmOrder.length, label: "Paradigms" },
-      { value: Object.keys(data.methods).length, label: "Methods" }
-    ];
-
-    document.getElementById("hero-stats").innerHTML = stats
-      .map(
-        (stat) => `
-          <div class="stat-chip">
-            <span class="stat-chip__value mono">${stat.value}</span>
-            <span class="stat-chip__label">${stat.label}</span>
-          </div>
-        `
-      )
-      .join("");
-
-  }
-
-  function bindViewTabs(stateRef) {
-    document.querySelectorAll(".view-tabs__button").forEach((button) => {
-      button.addEventListener("click", () => {
-        stateRef.view = button.dataset.view;
-        updateViewTabs(stateRef);
-        updateHash(stateRef.view);
-      });
-    });
-    updateViewTabs(stateRef);
-  }
-
-  function bindJumpLinks(stateRef) {
-    document.querySelectorAll("[data-view-link]").forEach((link) => {
-      link.addEventListener("click", () => {
-        const targetView = link.dataset.viewLink;
-        if (!viewIds.has(targetView)) {
-          return;
-        }
-        stateRef.view = targetView;
-        updateViewTabs(stateRef);
-      });
-    });
-
-    window.addEventListener("hashchange", () => {
-      syncViewWithHash(stateRef);
-    });
-  }
-
-  function syncViewWithHash(stateRef) {
-    const hash = window.location.hash.replace(/^#/, "");
-    if (!viewIds.has(hash)) {
-      return;
-    }
-    stateRef.view = hash;
-    updateViewTabs(stateRef);
-  }
-
-  function updateHash(view) {
-    if (window.location.hash.replace(/^#/, "") === view) {
-      return;
-    }
-    window.history.replaceState(null, "", `#${view}`);
-  }
-
-  function updateViewTabs(stateRef) {
-    document.querySelectorAll(".view-tabs__button").forEach((button) => {
-      const active = button.dataset.view === stateRef.view;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-selected", active ? "true" : "false");
-    });
-
-    document.querySelectorAll(".view-section").forEach((section) => {
-      section.classList.toggle("is-hidden", section.id !== stateRef.view);
-    });
-  }
-
-  function renderAll(stateRef) {
-    renderOverview(stateRef);
-    renderModalityExplorer(stateRef);
-  }
-
-  function renderOverview(stateRef) {
-    const container = document.getElementById("overview");
-    const grouped = groupBy(stateRef.data.paradigmOverview, "domainShift");
-
-    container.innerHTML = `
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">Paradigm rankings</h2>
-          <p class="section-text">Each score averages the five methods in its paradigm. MRI weights ET, TC and WT equally. A relative drop in Dice of at least 10% before adaptation defines a strong shift.</p>
-        </div>
-      </div>
-      <div class="overview-grid">
-        ${buildOverviewTable("Strong", grouped.Strong || [], stateRef.data)}
-        ${buildOverviewTable("Mild", grouped.Mild || [], stateRef.data)}
-      </div>
-    `;
-  }
-
-  function buildOverviewTable(groupTitle, rows, data) {
-    return `
-      <div class="table-block">
-        <h3 class="table-block__title">${groupTitle} domain shift</h3>
-        <div class="table-shell">
-          <table class="paper-table overview-table">
-            <thead>
-              <tr>
-                <th rowspan="2">Modality</th>
-                <th colspan="2">Source → Target (no TTA)</th>
-                ${paradigmOrder
-                  .map((key) => `<th colspan="2">${data.paradigms[key].symbol} ${data.paradigms[key].shortLabel}</th>`)
-                  .join("")}
-              </tr>
-              <tr>
-                <th>Dice ↑</th>
-                <th>HD95 ↓</th>
-                ${paradigmOrder.map(() => "<th>Dice ↑</th><th>HD95 ↓</th>").join("")}
-              </tr>
-            </thead>
-            <tbody>
-              ${rows
-                .map((row) => {
-                  const diceRanks = rankMap(
-                    paradigmOrder.map((key) => ({ id: key, value: row.scores[key].dice })),
-                    "value",
-                    true,
-                    "id"
-                  );
-                  const hd95Ranks = rankMap(
-                    paradigmOrder.map((key) => ({ id: key, value: row.scores[key].hd95 })),
-                    "value",
-                    false,
-                    "id"
-                  );
-
-                  return `
-                    <tr>
-                      <th>${row.modality}<span class="shift-value">−${data.modalityLeaderboards[row.modality].diceDropPercent.toFixed(1)}%</span></th>
-                      <td class="metric-cell">${stackTransition(row.crossDomain.dice.intra, row.crossDomain.dice.target, "dice")}</td>
-                      <td class="metric-cell">${stackTransition(row.crossDomain.hd95.intra, row.crossDomain.hd95.target, "hd95")}</td>
-                      ${paradigmOrder
-                        .map((key) => {
-                          const score = row.scores[key];
-                          return `
-                            <td class="metric-cell mono ${rankClass(diceRanks[key])}">${formatMetric(score.dice, "dice")}</td>
-                            <td class="metric-cell mono ${rankClass(hd95Ranks[key])}">${formatMetric(score.hd95, "hd95")}</td>
-                          `;
-                        })
-                        .join("")}
-                    </tr>
-                  `;
-                })
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  function getMetricValue(metrics, metric, modality, region) {
-    const value = metrics[metric];
-    if (value === undefined) {
-      return undefined;
-    }
-    return modality.regional ? value[region] : value;
-  }
-
-  function getMetricStd(metrics, metric, modality, region) {
-    const std = metrics.std && metrics.std[metric];
-    if (std === undefined) {
-      return undefined;
-    }
-    return modality.regional ? std[region] : std;
-  }
-
-  function metricExistsForModality(modality, metric, region) {
-    if (modality.regional && !region) {
-      return modality.regions.some((regionKey) => metricExistsForModality(modality, metric, regionKey));
-    }
-    if (getMetricValue(modality.baseline.intra, metric, modality, region) !== undefined) {
-      return true;
-    }
-    return Object.values(modality.methods).some((metrics) => getMetricValue(metrics, metric, modality, region) !== undefined);
-  }
-
-  function metricCell(metrics, metric, modality, region, className = "") {
-    const value = getMetricValue(metrics, metric, modality, region);
-    if (value === undefined) {
-      return `<td class="metric-cell mono ${className}">—</td>`;
-    }
-    const std = getMetricStd(metrics, metric, modality, region);
-    const formatted = formatMetric(value, metric);
-    const text = std === undefined ? formatted : `${formatted}<span class="metric-std">±${formatMetric(std, metric)}</span>`;
-    return `<td class="metric-cell mono ${className}">${text}</td>`;
-  }
-
-  function getRegionalAverage(metrics, metric, modality) {
-    if (!modality.regional) {
-      return getMetricValue(metrics, metric, modality, "WT");
-    }
-    const values = modality.regions
-      .map((region) => getMetricValue(metrics, metric, modality, region))
-      .filter((value) => value !== undefined);
-    if (!values.length) {
-      return undefined;
-    }
-    return values.reduce((sum, value) => sum + value, 0) / values.length;
-  }
-
-  function getSortValue(metrics, metric, modality) {
-    return modality.regional ? getRegionalAverage(metrics, metric, modality) : getMetricValue(metrics, metric, modality, "WT");
-  }
-
-  function renderModalityExplorer(stateRef) {
-    const { data } = stateRef;
-    const modalityKeys = Object.keys(data.modalityLeaderboards);
-    const datasetSelector = document.getElementById("dataset-selector");
-    const sortTabs = document.getElementById("sort-tabs");
-
-    datasetSelector.innerHTML = modalityKeys
-      .map((key) => {
-        return `
-          <button type="button" class="dataset-card ${stateRef.modality === key ? "is-active" : ""}" data-modality="${key}" aria-pressed="${stateRef.modality === key ? "true" : "false"}">
-            <span class="dataset-card__modality">${key}</span>
-          </button>
-        `;
-      })
-      .join("");
-
-    datasetSelector.querySelectorAll("[data-modality]").forEach((button) => {
-      button.addEventListener("click", () => {
-        stateRef.modality = button.dataset.modality;
-        renderModalityExplorer(stateRef);
-      });
-    });
-
-    sortTabs.innerHTML = `
-      <button type="button" class="segmented__button ${stateRef.sortBy === "dice" ? "is-active" : ""}" aria-pressed="${stateRef.sortBy === "dice"}" data-sort="dice">Sort by Dice</button>
-      <button type="button" class="segmented__button ${stateRef.sortBy === "hd95" ? "is-active" : ""}" aria-pressed="${stateRef.sortBy === "hd95"}" data-sort="hd95">Sort by HD95</button>
-    `;
-    sortTabs.querySelectorAll("[data-sort]").forEach((button) => {
-      button.addEventListener("click", () => {
-        stateRef.sortBy = button.dataset.sort;
-        renderModalityExplorer(stateRef);
-      });
-    });
-
-    const container = document.getElementById("modalities");
-    if (!container.querySelector(".section-head")) {
-      container.insertAdjacentHTML(
-        "afterbegin",
-        `
-          <div class="section-head">
-            <div>
-              <h2 class="section-title">Dataset rankings</h2>
-            </div>
-          </div>
-        `
-      );
-    }
-
-    const selectedKey = data.modalityLeaderboards[stateRef.modality] ? stateRef.modality : modalityKeys[0];
-    stateRef.modality = selectedKey;
-    document.getElementById("dataset-detail").innerHTML = renderDatasetSection(stateRef, selectedKey, data.modalityLeaderboards[selectedKey]);
-  }
-
-  function datasetHeader(key, modality) {
-    const { source, target, task, dimension, targetSize, domainShift, diceDropPercent, regional } = modality;
-    return `
-      <div class="dataset-section__head">
-        <div>
-          <h3 class="table-block__title">${key} · ${task}</h3>
-          <p class="section-text">${dimension} · ${source} → ${target} (${targetSize}) · ${domainShift} shift (−${diceDropPercent.toFixed(1)}% Dice)</p>
-          ${regional ? '<p class="table-footnote">Sorted by the mean across ET, TC and WT. Each region is highlighted separately.</p>' : ""}
-        </div>
-      </div>
-    `;
-  }
-
-  function renderDatasetSection(stateRef, modalityKey, modality) {
-    if (modality.regional) {
-      return renderRegionalDatasetSection(stateRef, modalityKey, modality);
-    }
-    const data = stateRef.data;
-    const region = "WT";
-    const rows = Object.entries(modality.methods).map(([method, metrics]) => ({ method, metrics }));
-    rows.sort((left, right) => {
-      const leftValue = getSortValue(left.metrics, stateRef.sortBy, modality);
-      const rightValue = getSortValue(right.metrics, stateRef.sortBy, modality);
-      if (leftValue === undefined || rightValue === undefined) {
-        return left.method.localeCompare(right.method);
-      }
-      return stateRef.sortBy === "dice" ? rightValue - leftValue : leftValue - rightValue;
-    });
-
-    const metricKeys = ["dice", "hd95", "ji", "sen", "ppv"].filter((metric) => metricExistsForModality(modality, metric, region));
-    const rankMaps = Object.fromEntries(
-      metricKeys.map((metric) => [
-        metric,
-        rankMap(
-          rows
-            .map((row) => ({ method: row.method, value: getMetricValue(row.metrics, metric, modality, region) }))
-            .filter((row) => row.value !== undefined),
-          "value",
-          metric !== "hd95"
-        )
-      ])
-    );
-    const targetDice = getMetricValue(modality.baseline.target, "dice", modality, region);
-
-    return `
-      <section class="dataset-section" id="dataset-${modalityKey}">
-        ${datasetHeader(modalityKey, modality)}
-        <div class="table-shell">
-          <table class="paper-table paper-table--metrics">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Paradigm</th>
-                ${metricKeys.map((metric) => `<th>${modalityMetricLabels[metric]}</th>`).join("")}
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="group-divider">
-                <th>Source domain</th>
-                <td>Source baseline</td>
-                ${metricKeys.map((metric) => metricCell(modality.baseline.intra, metric, modality, region)).join("")}
-              </tr>
-              <tr>
-                <th>Target (no TTA)</th>
-                <td>Target baseline</td>
-                ${metricKeys.map((metric) => metricCell(modality.baseline.target, metric, modality, region)).join("")}
-              </tr>
-              ${rows
-                .map((row) => {
-                  const metadata = data.methods[row.method];
-                  const dice = getMetricValue(row.metrics, "dice", modality, region);
-                  const belowTarget = targetDice !== undefined && dice !== undefined && dice < targetDice;
-                  const paradigm = data.paradigms[metadata.paradigm];
-                  return `
-                    <tr class="${belowTarget ? "below-target" : ""}">
-                      <td>${methodLabel(row.method, metadata)}</td>
-                      <td>${paradigm.label}</td>
-                      ${metricKeys.map((metric) => metricCell(row.metrics, metric, modality, region, rankClass(rankMaps[metric][row.method]))).join("")}
-                    </tr>
-                  `;
-                })
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    `;
-  }
-
-  function renderRegionalDatasetSection(stateRef, modalityKey, modality) {
-    const data = stateRef.data;
-    const rows = Object.entries(modality.methods).map(([method, metrics]) => ({ method, metrics }));
-    rows.sort((left, right) => {
-      const leftValue = getSortValue(left.metrics, stateRef.sortBy, modality);
-      const rightValue = getSortValue(right.metrics, stateRef.sortBy, modality);
-      if (leftValue === undefined || rightValue === undefined) {
-        return left.method.localeCompare(right.method);
-      }
-      return stateRef.sortBy === "dice" ? rightValue - leftValue : leftValue - rightValue;
-    });
-
-    const metricKeys = ["dice", "hd95", "sen", "ppv"].filter((metric) => metricExistsForModality(modality, metric));
-    const rankMaps = {};
-    metricKeys.forEach((metric) => {
-      modality.regions.forEach((region) => {
-        rankMaps[`${metric}-${region}`] = rankMap(
-          rows
-            .map((row) => ({ method: row.method, value: getMetricValue(row.metrics, metric, modality, region) }))
-            .filter((row) => row.value !== undefined),
-          "value",
-          metric !== "hd95"
-        );
-      });
-    });
-
-    const targetDice = getRegionalAverage(modality.baseline.target, "dice", modality);
-
-    return `
-      <section class="dataset-section" id="dataset-${modalityKey}">
-        ${datasetHeader(modalityKey, modality)}
-        <div class="table-shell">
-          <table class="paper-table paper-table--metrics paper-table--regional">
-            <thead>
-              <tr>
-                <th rowspan="2">Method</th>
-                <th rowspan="2">Paradigm</th>
-                ${modality.regions.map((region) => `<th colspan="${metricKeys.length}">${region}</th>`).join("")}
-              </tr>
-              <tr>
-                ${modality.regions
-                  .map((region) => metricKeys.map((metric) => `<th>${region} ${modalityMetricLabels[metric]}</th>`).join(""))
-                  .join("")}
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="group-divider">
-                <th>Source domain</th>
-                <td>Source baseline</td>
-                ${modality.regions.map((region) => metricKeys.map((metric) => metricCell(modality.baseline.intra, metric, modality, region)).join("")).join("")}
-              </tr>
-              <tr>
-                <th>Target (no TTA)</th>
-                <td>Target baseline</td>
-                ${modality.regions.map((region) => metricKeys.map((metric) => metricCell(modality.baseline.target, metric, modality, region)).join("")).join("")}
-              </tr>
-              ${rows
-                .map((row) => {
-                  const metadata = data.methods[row.method];
-                  const dice = getRegionalAverage(row.metrics, "dice", modality);
-                  const belowTarget = targetDice !== undefined && dice !== undefined && dice < targetDice;
-                  const paradigm = data.paradigms[metadata.paradigm];
-                  return `
-                    <tr class="${belowTarget ? "below-target" : ""}">
-                      <td>${methodLabel(row.method, metadata)}</td>
-                      <td>${paradigm.label}</td>
-                      ${modality.regions
-                        .map((region) =>
-                          metricKeys
-                            .map((metric) => metricCell(row.metrics, metric, modality, region, rankClass(rankMaps[`${metric}-${region}`][row.method])))
-                            .join("")
-                        )
-                        .join("")}
-                    </tr>
-                  `;
-                })
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    `;
-  }
-
-  function stackTransition(sourceValue, targetValue, metric) {
-    return `
-      <div class="metric-stack">
-        <span class="metric-stack__line mono">${formatMetric(sourceValue, metric)}</span>
-        <span class="metric-stack__line"><span class="arrow">↓</span></span>
-        <span class="metric-stack__line mono">${formatMetric(targetValue, metric)}</span>
-      </div>
-    `;
-  }
-
-  function methodLabel(methodName, metadata) {
-    const paradigm = state.data.paradigms[metadata.paradigm];
-    return `
-      <div class="method-label">
-        <span class="method-label__symbol" style="color:${paradigm.color}">${paradigm.symbol}</span>
-        <div class="method-label__text">
-          <a class="method-label__name" href="${state.data.meta.repositoryUrl}/tree/main/${metadata.codePath}" target="_blank" rel="noreferrer">${escapeHtml(methodName)}</a>
-          <a class="method-label__meta" href="${escapeHtml(metadata.paperUrl)}" target="_blank" rel="noreferrer">${escapeHtml(metadata.venue)} ${escapeHtml(metadata.ref)}</a>
-          <span class="method-label__paradigm">${paradigm.shortLabel}</span>
-        </div>
-      </div>
-    `;
-  }
-
-  function rankMap(rows, key, higherIsBetter, idKey) {
-    const resolvedIdKey = idKey || "method";
-    const sorted = [...rows].sort((left, right) => {
-      const a = left[key];
-      const b = right[key];
-      return higherIsBetter ? b - a : a - b;
-    });
-    const map = {};
-    let rank;
-    sorted.forEach((row, index) => {
-      if (index === 0 || row[key] !== sorted[index - 1][key]) {
-        rank = index + 1;
-      }
-      map[row[resolvedIdKey]] = rank;
-    });
-    return map;
-  }
-
-  function rankClass(rank) {
-    if (rank === 1) return "rank-1";
-    if (rank === 2) return "rank-2";
-    if (rank === 3) return "rank-3";
-    return "";
-  }
-
-  function groupBy(rows, key) {
-    return rows.reduce((accumulator, row) => {
-      const bucket = row[key];
-      if (!accumulator[bucket]) {
-        accumulator[bucket] = [];
-      }
-      accumulator[bucket].push(row);
-      return accumulator;
-    }, {});
-  }
-
-  function formatMetric(value, metric) {
-    if (metric !== "hd95") {
-      return Number(value).toFixed(4);
-    }
-    return Number(value).toFixed(2);
-  }
-
-  function escapeHtml(value) {
-    return value
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#39;");
-  }
-})();
+init();

@@ -6,7 +6,16 @@
 
 MedSeg-TTA compares 20 test-time adaptation methods on seven medical image segmentation tasks. Each task keeps the anatomy and imaging modality fixed and changes the dataset. The benchmark asks when adaptation improves a frozen source model’s predictions and whether better overlap also means more accurate boundaries.
 
-![MedSeg-TTA benchmark and evaluation protocol](site/assets/framework.png)
+[![MedSeg-TTA benchmark and evaluation protocol](site/assets/framework.png)](fig/framework.pdf)
+
+<details>
+<summary>Figures from the paper</summary>
+
+[Adaptation paradigms](fig/paradigm.pdf) · [Dataset construction](fig/dataset.pdf) · [Domain shifts](fig/domain.pdf) · [Benchmark framework](fig/framework.pdf)
+
+Source and target examples: [MRI](site/assets/figures/MRI.png) · [CT](site/assets/figures/CT.png) · [RFP](site/assets/figures/RFP.png) · [US](site/assets/figures/US.png) · [PATH](site/assets/figures/PATH.png) · [DER](site/assets/figures/DER.png) · [CXR](site/assets/figures/CXR.png)
+
+</details>
 
 ## Tasks
 
