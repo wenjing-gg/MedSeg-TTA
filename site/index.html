@@ -7,19 +7,20 @@
     <meta name="description" content="Compare 20 test-time adaptation methods across seven medical image segmentation tasks, with per-dataset results, source and target baselines, and four paradigm averages.">
     <link rel="canonical" href="https://wenjing-gg.github.io/MedSeg-TTA/">
     <meta property="og:title" content="MedSeg-TTA Leaderboard">
-    <meta property="og:description" content="Source-free test-time adaptation in medical image segmentation. Compare 20 methods on seven imaging modalities.">
+    <meta property="og:description" content="Source-Free Test-Time Adaptation in Medical Image Segmentation. Compare 20 methods on seven imaging modalities.">
     <meta property="og:image" content="https://wenjing-gg.github.io/MedSeg-TTA/assets/framework.png">
     <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
     <link rel="preload" href="./assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="./assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./styles.css?v=report-2">
+    <link rel="preload" href="./assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./styles.css?v=report-3">
     <script src="./app.js?v=report-2" defer></script>
   </head>
   <body id="top">
     <a class="skip" href="#results">Skip to results</a>
     <header class="topbar">
       <div class="wrap mast">
-        <a class="brand" href="#top"><img src="./assets/mark.svg" width="36" height="34" alt="">MedSeg-TTA</a>
+        <a class="brand" href="#top"><img src="./assets/mark.svg" width="36" height="34" alt=""><span>MedSeg<span>-TTA</span></span></a>
         <nav class="views" aria-label="Section navigation">
           <a href="#overview" data-view-link="overview" aria-current="location">Overview</a>
           <a href="#paradigms" data-view-link="paradigms">Paradigms</a>
@@ -37,10 +38,10 @@
       <section class="hero" aria-labelledby="title">
         <div class="wrap intro">
           <div>
-            <h1 id="title">Source-free test-time adaptation in medical image segmentation</h1>
-            <p class="stats" id="stats"><span><b>20</b> methods</span><span><b>7</b> modalities</span><span><b>4</b> paradigms</span></p>
+            <h1 id="title">Source-Free <span>Test-Time Adaptation</span> in&nbsp;Medical Image Segmentation</h1>
+            <p class="stats" id="stats"><span><b>20</b> Methods</span><span><b>7</b> Modalities</span><span><b>4</b> Paradigms</span></p>
           </div>
-          <img class="illustration" src="./assets/segmentation.webp" srcset="./assets/segmentation-small.webp 640w, ./assets/segmentation.webp 1260w" sizes="(max-width: 767px) 280px, (max-width: 1250px) 40vw, 480px" width="1260" height="420" fetchpriority="high" alt="">
+          <img class="illustration" src="./assets/mri-scanner.webp" srcset="./assets/mri-scanner-small.webp 620w, ./assets/mri-scanner.webp 1100w" sizes="(max-width: 430px) 236px, (max-width: 767px) 280px, (max-width: 1023px) 32vw, (max-width: 1399px) 28vw, 400px" width="1100" height="415" fetchpriority="high" alt="">
         </div>
       </section>
       <div class="wrap">

@@ -1,4 +1,10 @@
 @font-face {
+  font-family: "Manrope";
+  src: url("./assets/fonts/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
   font-family: "Plex Mono";
   src: url("./assets/fonts/plex-mono-400.woff2") format("woff2");
   font-weight: 400;
@@ -28,6 +34,7 @@
   --cornflower: #89aaed;
   --gold: #f5d288;
   --serif: "Source Serif", Georgia, serif;
+  --display: "Manrope", "Public Sans", Arial, sans-serif;
   --mono: "Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --nav-h: 64px;
   --radius: 6px;
@@ -91,8 +98,7 @@ body {
 }
 h1, h2, h3, p, figure, dl, dd { margin: 0; }
 h1, h2, h3, b, strong { color: var(--ink); }
-h1, h2 { font-family: var(--serif); font-weight: 640; letter-spacing: -.033em; line-height: 1.14; }
-h2 { font-size: 31px; }
+h2 { font: 640 31px/1.14 var(--serif); letter-spacing: -.033em; }
 h3 { font-size: 17px; font-weight: 660; line-height: 1.4; }
 button, input { accent-color: var(--iris); font: inherit; cursor: pointer; }
 button, a { color: inherit; touch-action: manipulation; }
@@ -143,7 +149,8 @@ button:active:not(:disabled) { transform: translateY(1px); }
   align-items: center;
 }
 .mast { min-height: calc(var(--nav-h) - 1px); gap: 52px; }
-.brand { gap: 10px; letter-spacing: -.045em; font-size: 21px; font-weight: 760; color: var(--ink); }
+.brand { gap: 10px; font: 800 22px/1.2 var(--display); letter-spacing: -.035em; color: var(--ink); }
+.brand span span { color: var(--link); letter-spacing: -.03em; }
 .brand:hover { text-decoration: none; }
 .views, .resources { gap: 26px; font-weight: 550; font-size: 14px; }
 .views a, .resources a, .theme { color: var(--text); }
@@ -166,13 +173,18 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .hero { background: var(--sky); border-bottom: 1px solid var(--rule); }
 .intro {
   display: grid;
-  grid-template-columns: 1.64fr 1fr;
+  grid-template-columns: 1.92fr 1fr;
   align-items: center;
   column-gap: 4%;
   padding: clamp(20px, 1.7vw, 28px) 0;
 }
-.intro h1 { max-width: 33ch; font-size: clamp(32px, 3.08vw, 46px); line-height: 1.06; text-wrap: balance; }
-.illustration { width: 100%; height: auto; display: block; }
+.intro h1 {
+  font: 710 clamp(31px, 3.1vw, 44px)/1.16 var(--display);
+  letter-spacing: -.034em;
+  text-wrap: balance;
+}
+.intro h1 span { color: var(--link); white-space: nowrap; }
+.illustration { width: 94%; height: auto; display: block; justify-self: center; }
 .stats { line-height: 1.2; margin-top: 19px; font-size: 15px; }
 .stats span { gap: 6px; }
 .stats span + span { padding-left: 19px; margin-left: 19px; border-left: 1px solid var(--strong-rule); }
@@ -269,6 +281,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 .regional-note { margin: 0 0 12px; }
 
 .scroll {
+  position: relative;
   overflow: auto;
   scrollbar-color: var(--strong-rule) var(--soft);
   scrollbar-width: thin;
@@ -436,7 +449,7 @@ dialog::backdrop { background: rgba(19,16,42,.64); }
   .task { gap: 8px; }
   .study { grid-template-columns: 1fr; gap: 22px; }
   .intro { column-gap: 1%; grid-template-columns: 1.7fr 1fr; }
-  .intro h1 { font-size: clamp(26px,3vw,34px); }
+  .intro h1 { font-size: 3.2vw; }
   .legend { gap: 10px; }
   .overview-intro { flex-direction: column; align-items: start; }
   .summary .transition { font-size: 12px; }
@@ -463,8 +476,8 @@ dialog::backdrop { background: rgba(19,16,42,.64); }
   .resources a { font-size: 0; min-width: 32px; justify-content: center; }
   .resources a .icon { margin: 0; width: 20px; height: 20px; }
   .intro { grid-template-columns: 1fr; padding: 20px 0; gap: 16px; }
-  .intro h1 { font-size: clamp(25px,6.4vw,34px); }
-  .illustration { max-width: 300px; margin-inline: auto; }
+  .intro h1 { font-size: clamp(18.5px,5.65vw,34px); }
+  .illustration { max-width: 280px; }
   .stats { margin-top: 12px; font-size: 13px; }
   .stats b { font-size: 14px; }
   .stats span + span { margin-left: 12px; padding-left: 12px; }
@@ -524,8 +537,7 @@ dialog::backdrop { background: rgba(19,16,42,.64); }
 @media(max-width: 430px) {
   .tools .utilities { width: 100%; }
   .utilities label { margin-right: auto; }
-  .intro h1 { font-size: 24px; }
-  .illustration { max-width: 250px; }
+  .illustration { max-width: 236px; }
 }
 @media(max-width: 365px) {
   .wrap { width: calc(100% - 22px); }
